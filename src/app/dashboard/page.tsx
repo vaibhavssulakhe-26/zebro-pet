@@ -15,6 +15,8 @@ import StatBar from "@/components/StatBar";
 import { glowLevel, Look } from "@/lib/customize";
 import { api } from "@/lib/api-client";
 import { useDaylight } from "@/lib/daylight";
+import { sfx } from "@/lib/sound";
+import SoundToggle from "@/components/SoundToggle";
 import type { ActionResponse, Pet } from "@/lib/types";
 
 const JungleScene = dynamic(() => import("@/components/JungleScene"), {
@@ -98,8 +100,9 @@ function Dashboard() {
         setPet(r.pet);
         if (r.ok) {
           fire(action);
+          sfx(action === "play" ? "collect" : action);
           setToast({ text: `${r.message}  +${r.xpGained} XP`, ok: true });
-          if (r.leveledUp) setTimeout(() => fire("levelup"), 1700);
+          if (r.leveledUp) setTimeout(() => (fire("levelup"), sfx("level")), 1700);
         } else {
           setToast({ text: r.message, ok: false });
         }
@@ -134,8 +137,9 @@ function Dashboard() {
         setPet(r.pet);
         if (r.ok) {
           if (kind === "pet") fire("pet");
+          sfx(kind === "pet" ? "pet" : "collect");
           setToast({ text: `${r.message}  +${r.xpGained} XP`, ok: true });
-          if (r.leveledUp) setTimeout(() => fire("levelup"), 900);
+          if (r.leveledUp) setTimeout(() => (fire("levelup"), sfx("level")), 900);
         } else {
           setToast({ text: r.message, ok: false });
         }
@@ -277,6 +281,7 @@ function Dashboard() {
         <div className="flex flex-wrap gap-2">
           <button className="btn btn-ghost !min-h-[40px] text-sm" onClick={() => touch("pet")}>Pet {pet.petName}</button>
           <button className="btn btn-ghost !min-h-[40px] text-sm" onClick={() => touch("flower")}>Pick a glowing flower</button>
+          <SoundToggle />
         </div>
 
         <div className="glass p-4">
