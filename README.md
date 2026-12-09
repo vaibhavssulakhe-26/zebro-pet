@@ -140,4 +140,10 @@ Drop-in assets (all optional; the app works without them and says so on screen):
 
 ## Credits
 
-No third-party models, textures, HDRIs, audio or art are shipped. The panda, garden, sky, water and every sound effect are generated in code. When you add `panda.glb`, `sky.hdr` or garden models, list each file's source and license here.
+| Asset | File | Source | License |
+| --- | --- | --- | --- |
+| Sky HDRI (2048x1024, used for image-based lighting and reflections) | `public/hdri/sky.hdr` | Poly Haven (exact asset name: fill in) | CC0 |
+| Panda model | `public/models/panda.glb` | not added yet (fill in; Quaternius is CC0) | - |
+| Garden models | `public/models/garden/*.glb` | not added yet (fill in; Quaternius is CC0) | - |
+
+Everything else (the procedural panda used until `panda.glb` exists, the garden props, sky dome, clouds, water and all sound effects) is generated in code. No music is used.
