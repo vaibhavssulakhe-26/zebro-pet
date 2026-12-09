@@ -44,7 +44,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const login = useCallback(async (email: string, password: string) => {
-    await signInWithEmailAndPassword(getClientAuth(), email, password);
+    try {
+      await signInWithEmailAndPassword(getClientAuth(), email, password);
+    } catch (err) {
+      if (!isNetworkError(err)) throw err;
+      // one retry for flaky connections; bad credentials are never retried
+      await new Promise((r) => setTimeout(r, 800));
+      await signInWithEmailAndPassword(getClientAuth(), email, password);
+    }
   }, []);
 
   const logout = useCallback(() => signOut(getClientAuth()), []);
@@ -59,6 +66,10 @@ export function useAuth() {
   return v;
 }
 
+function isNetworkError(err: unknown) {
+  return (err as { code?: string })?.code === "auth/network-request-failed";
+}
+
 export function friendlyAuthError(err: unknown) {
   const code = (err as { code?: string })?.code ?? "";
   const map: Record<string, string> = {
@@ -67,7 +78,9 @@ export function friendlyAuthError(err: unknown) {
     "auth/wrong-password": "Wrong email or password.",
     "auth/user-not-found": "Wrong email or password.",
     "auth/too-many-requests": "Too many attempts. Wait a moment and try again.",
-    "auth/network-request-failed": "Network problem. Check your connection.",
+    "auth/network-request-failed": "Can't reach the server. Check your connection and try again (your password wasn't the problem).",
+    "auth/invalid-api-key": "Sign-in isn't configured on this deployment (invalid Firebase key).",
+    "auth/configuration-not-found": "Sign-in isn't configured on this deployment.",
   };
   return map[code] ?? (err as Error)?.message ?? "Something went wrong";
 }
