@@ -25,14 +25,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [ready, setReady] = useState(false);
 
-  useEffect(
-    () =>
-      onAuthStateChanged(getClientAuth(), (u) => {
+  useEffect(() => {
+    // Missing or invalid Firebase config must not break public pages.
+    try {
+      return onAuthStateChanged(getClientAuth(), (u) => {
         setUser(u);
         setReady(true);
-      }),
-    [],
-  );
+      });
+    } catch (err) {
+      console.warn("Firebase auth unavailable:", (err as Error).message);
+      setReady(true);
+    }
+  }, []);
 
   const signup = useCallback(async (email: string, password: string, username: string) => {
     await createUserWithEmailAndPassword(getClientAuth(), email, password);

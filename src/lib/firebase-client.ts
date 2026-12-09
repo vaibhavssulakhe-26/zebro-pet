@@ -3,7 +3,7 @@ import { Auth, getAuth } from "firebase/auth";
 
 let cached: Auth | null = null;
 
-// Created on first use so pages can still be prerendered without env vars.
+// Created on first use. Throws if the config is missing/invalid; callers handle it.
 export function getClientAuth(): Auth {
   if (cached) return cached;
   const config = {
