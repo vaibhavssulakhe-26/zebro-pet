@@ -76,7 +76,7 @@ export default function Leaderboard() {
                 {rows.map((r) => (
                   <tr key={r.rank} className="border-b border-white/5 last:border-0">
                     <td className={`mono px-4 py-3 ${r.rank <= 3 ? "text-neon" : "text-slate-400"}`}>{r.rank}</td>
-                    <td className="px-4 py-3"><div className="flex flex-wrap items-center gap-x-3 gap-y-1"><PetThumb label={`${r.petName}`} spin={false}  className="h-12 w-12 shrink-0" /><div><span className="font-medium">{r.petName}</span><span className="mono block text-[11px] text-slate-400">{r.owner} · {r.stageName}</span></div></div></td>
+                    <td className="px-4 py-3"><div className="flex items-center gap-3"><PetThumb label={`${r.petName}`} spin={false}  className="h-12 w-12 shrink-0" /><div><span className="font-medium">{r.petName}</span><span className="mono block text-[11px] text-slate-400">{r.owner} · {r.stageName}</span></div></div></td>
                     <td className="mono px-4 py-3 text-right">{r.happiness}</td>
                     <td className="mono px-4 py-3 text-right">{r.level}</td>
                   </tr>

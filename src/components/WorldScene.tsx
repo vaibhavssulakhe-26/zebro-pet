@@ -138,7 +138,7 @@ function World(props: Props & { quality: "high" | "low"; calm: boolean }) {
       <color attach="background" args={[p.sky]} />
       <fog attach="fog" args={[p.fog, 16, quality === "high" ? 70 : 48]} />
       <Sky p={p} center={petPosRef} calm={calm} />
-      <SceneEnv intensity={0.25 + 0.55 * (1 - p.night)} warm={p.warm} />
+      <SceneEnv intensity={0.2 + 0.3 * (1 - p.night)} warm={p.warm} />
       <ambientLight intensity={p.ambient} color={p.ambientColor} />
       <hemisphereLight args={["#bfe9ff", "#2a3a2a", 0.25 + 0.35 * (1 - p.night)]} />
       <Sun pos={petPosRef} intensity={p.sun} color={p.sunColor} shadows={quality === "high"} />

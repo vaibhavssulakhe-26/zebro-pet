@@ -212,7 +212,12 @@ export default function Home() {
             <Joystick value={roam} />
           </div>
           {roamUi && (
-            <button className="btn btn-primary fixed bottom-4 right-4 z-20 !min-h-[40px] text-sm" onClick={() => toProgress(progressRef.current)}>
+            <button className="btn btn-primary fixed bottom-4 right-4 z-20 !min-h-[40px] text-sm" onClick={() => {
+                roaming.current = false;
+                roam.current.x = 0;
+                roam.current.y = 0;
+                setRoamUi(false);
+              }}>
               Back to the trail
             </button>
           )}

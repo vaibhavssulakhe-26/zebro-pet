@@ -10,7 +10,12 @@ export default function ProtectedPage({ children }: { children: React.ReactNode 
   const router = useRouter();
 
   useEffect(() => {
-    if (ready && !user) router.replace("/login");
+    if (ready && !user) {
+      // after an explicit log out go to the landing page, otherwise ask for a login
+      const bye = sessionStorage.getItem("zebro:bye") === "1";
+      sessionStorage.removeItem("zebro:bye");
+      router.replace(bye ? "/" : "/login");
+    }
   }, [ready, user, router]);
 
   return (

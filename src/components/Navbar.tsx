@@ -37,8 +37,9 @@ export default function Navbar() {
                 // the pet waves goodbye first (the dashboard listens for this)
                 window.dispatchEvent(new Event("zebro:farewell"));
                 await new Promise((r) => setTimeout(r, window.location.pathname === "/dashboard" ? 1900 : 0));
-                router.push("/");
+                sessionStorage.setItem("zebro:bye", "1");
                 await logout();
+                router.replace("/");
               }}
             >
               Log out

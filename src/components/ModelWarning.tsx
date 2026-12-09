@@ -18,7 +18,7 @@ export default function ModelWarning() {
   }, []);
   if (!msg) return null;
   return (
-    <p role="status" className="pointer-events-none absolute left-1/2 top-14 z-20 max-w-[90%] -translate-x-1/2 rounded-full border border-amber-300/50 bg-ink/85 px-3 py-1 text-center text-[11px] text-amber-100 backdrop-blur">
+    <p role="status" className="pointer-events-none absolute left-1/2 top-14 z-20 hidden sm:block max-w-[90%] -translate-x-1/2 rounded-full border border-amber-300/50 bg-ink/85 px-3 py-1 text-center text-[11px] text-amber-100 backdrop-blur">
       {msg}
     </p>
   );

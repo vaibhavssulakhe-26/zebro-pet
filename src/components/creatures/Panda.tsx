@@ -24,8 +24,8 @@ export const PANDA_SPEC: Spec = {
   sitHeight: 0.62,
 };
 
-const CREAM = "#dcd9cf";
-const CREAM_HI = "#ecebe4";
+const CREAM = "#c8c5bb";
+const CREAM_HI = "#dcdad2";
 const BLACK = "#16181d";
 const STEEL = "#3a3f4a";
 const MINT = "#7dffd9";

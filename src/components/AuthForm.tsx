@@ -72,7 +72,7 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
     <>
       <AuthScene reaction={reaction} />
       <Navbar />
-      <main id="main" className="relative z-10 mx-auto grid max-w-md px-4 py-10 sm:ml-[8vw] sm:mr-auto">
+      <main id="main" className="relative z-10 mx-auto mt-[34dvh] grid max-w-md px-4 pb-10 sm:ml-[8vw] sm:mr-auto sm:mt-0 sm:py-10">
         <form onSubmit={submit} className="glass space-y-4 bg-ink/65 p-6 backdrop-blur-md" noValidate>
           <h1 className="text-2xl font-bold">{isSignup ? "Create your account" : "Welcome back"}</h1>
           <p className="text-sm text-slate-300">

@@ -303,7 +303,7 @@ function Dashboard() {
           )}
 
           {/* game-style HUD */}
-          <div className="pointer-events-none absolute left-3 top-3 w-[min(19rem,calc(100%-9rem))] space-y-2 sm:w-72">
+          <div className="pointer-events-none absolute left-3 top-3 w-[calc(100%-8.5rem)] max-w-[19rem] space-y-2 sm:w-72">
             <div className="flex items-center gap-2 rounded-2xl border border-neon/30 bg-ink/70 p-2 backdrop-blur">
               <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-neon/20 font-bold" aria-hidden>{pet.petName[0]}</span>
               <div className="min-w-0 flex-1">
@@ -327,7 +327,7 @@ function Dashboard() {
           </div>
 
           <button
-            className="btn btn-primary absolute bottom-[8.5rem] right-3 !min-h-[40px] !px-4 text-sm sm:bottom-[9.5rem]"
+            className="btn btn-primary absolute right-3 top-[7.6rem] !min-h-[40px] !px-4 text-sm sm:bottom-[9.5rem] sm:top-auto"
             onClick={() => setChatOpen((o) => !o)}
             aria-expanded={chatOpen}
           >

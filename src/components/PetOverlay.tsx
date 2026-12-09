@@ -47,7 +47,7 @@ export default function PetOverlay(p: Props) {
 
   return (
     <>
-      <div className="absolute right-3 top-3 flex gap-2">
+      <div className="absolute right-3 top-3 flex flex-col items-end gap-2 sm:flex-row">
         <button className="btn btn-ghost !min-h-[36px] !bg-ink/70 !px-3 text-xs backdrop-blur" onClick={p.onVoiceToggle} aria-pressed={p.voiceOn}>
           Voice {p.voiceOn ? "on" : "off"}
         </button>
@@ -62,7 +62,7 @@ export default function PetOverlay(p: Props) {
             {p.lastReply}
           </p>
         )}
-        <div className="pointer-events-auto mx-auto flex max-w-full gap-1.5 overflow-x-auto pb-0.5">
+        <div className="pointer-events-auto mx-auto flex max-w-full gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {CHIPS.map(([cmd, label]) => (
             <button key={cmd} className="btn btn-ghost !min-h-[34px] shrink-0 !bg-ink/70 !px-3 text-xs backdrop-blur" onClick={() => p.onCommand(cmd)}>
               {label}
