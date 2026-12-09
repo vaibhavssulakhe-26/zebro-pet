@@ -1,0 +1,14 @@
+Stylized Nature MegaKit [Standard] — garden models
+==================================================
+
+Source: https://quaternius.itch.io/stylized-nature-megakit
+Author: Quaternius (https://quaternius.com)
+License: CC0 1.0 Universal (Public Domain Dedication)
+https://creativecommons.org/publicdomain/zero/1.0/
+
+The pack is free to use in personal, educational and commercial projects.
+
+Files in this folder are the pack's glTF assets (trees, bushes/ferns, flowers,
+rocks) converted to single-file .glb and optimized with gltf-transform
+(Draco mesh compression, WebP textures) to keep the folder small. No geometry,
+textures or licensing were changed.

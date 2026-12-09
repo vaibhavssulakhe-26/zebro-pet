@@ -142,8 +142,9 @@ Drop-in assets (all optional; the app works without them and says so on screen):
 
 | Asset | File | Source | License |
 | --- | --- | --- | --- |
-| Sky HDRI (2048x1024, used for image-based lighting and reflections) | `public/hdri/sky.hdr` | Poly Haven (exact asset name: fill in) | CC0 |
-| Panda model | `public/models/panda.glb` | not added yet (fill in; Quaternius is CC0) | - |
-| Garden models | `public/models/garden/*.glb` | not added yet (fill in; Quaternius is CC0) | - |
+| Sky HDRI (2048x1024, image-based lighting and reflections) | `public/hdri/sky.hdr` | Poly Haven (exact asset name: fill in) | CC0 |
+| Trees, bushes, fern, flowers, rock, pebble (12 models) | `public/models/garden/*.glb` | Quaternius, [Stylized Nature MegaKit](https://quaternius.itch.io/stylized-nature-megakit) | CC0 1.0 (see `public/models/garden/LICENSE.txt`) |
+| Draco decoder | `public/draco/*` | Copied from three.js (`examples/jsm/libs/draco/gltf`) | MIT / Apache-2.0 |
+| Panda model | `public/models/panda.glb` | not added yet (fill in) | - |
 
-Everything else (the procedural panda used until `panda.glb` exists, the garden props, sky dome, clouds, water and all sound effects) is generated in code. No music is used.
+The garden models are already Draco-compressed with WebP textures (about 2.9 MB for all twelve, 5.2 MB for the HDRI), so nothing needed re-optimising. They are drawn as instanced meshes, with the built-in code-made trees, bushes, flowers and rocks kept as a fallback if a file fails to load. Until `panda.glb` exists the app uses the procedural panda and shows a banner. All sound is generated in code and there is no music.

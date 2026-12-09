@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { seeded } from "@/components/jungle/rand";
 import type { Palette } from "@/components/jungle/palette";
 import { groundY, obstacles, PATH_WIDTH, pathCurve } from "@/lib/world";
+import { InstancedModel, Place, scaleTo, WithModels } from "./GardenModels";
 
 const tmp = new THREE.Object3D();
 const col = new THREE.Color();
@@ -142,6 +143,27 @@ export default function Pathway({ p, quality = "high" }: { p: Palette; quality?:
   }, [layout]);
 
   const { stoneList, grassList, flowerList, bushList, rockList } = layout;
+  const models = useMemo(() => {
+    const f3: Place[] = [];
+    const f4: Place[] = [];
+    flowerList.forEach((f, i) => {
+      const pl = { x: f.x, y: groundY(f.x, f.z), z: f.z, ry: i * 2.3, s: scaleTo(i % 2 ? "flower3" : "flower4", 0.35 + f.h * 0.7) };
+      (i % 2 ? f3 : f4).push(pl);
+    });
+    const bush: Place[] = [];
+    const bushF: Place[] = [];
+    bushList.forEach((b, i) => {
+      const pl = { x: b.x, y: groundY(b.x, b.z), z: b.z, ry: i * 1.9, s: scaleTo("bush", 0.55 + b.s * 0.7) };
+      (i % 3 === 0 ? bushF : bush).push(pl);
+    });
+    const rock = rockList.map((o, i) => ({ x: o.x, y: groundY(o.x, o.z), z: o.z, ry: i * 1.3, s: scaleTo("rock", o.r * 2.2) }));
+    // pebbles scattered at the path edges
+    const pebble: Place[] = [];
+    stoneList.forEach((s, i) => {
+      if (i % 3 === 0) pebble.push({ x: s.x + 0.1, y: groundY(s.x, s.z), z: s.z - 0.1, ry: i, s: 1 + (i % 4) * 0.4 });
+    });
+    return { f3, f4, bush, bushF, rock, pebble };
+  }, [flowerList, bushList, rockList, stoneList]);
   return (
     <group>
       <instancedMesh ref={stones} args={[undefined, undefined, stoneList.length]} receiveShadow castShadow frustumCulled={false}>
@@ -156,6 +178,9 @@ export default function Pathway({ p, quality = "high" }: { p: Palette; quality?:
         <coneGeometry args={[1, 1, 4]} />
         <meshStandardMaterial color={p.leaf} emissive={p.leafGlow} emissiveIntensity={0.5 * p.night} flatShading />
       </instancedMesh>
+      <WithModels
+        fallback={
+          <>
       <instancedMesh ref={stems} args={[undefined, undefined, flowerList.length]} frustumCulled={false}>
         <cylinderGeometry args={[1, 1, 1, 5]} />
         <meshStandardMaterial color="#2f9e5a" />
@@ -176,6 +201,16 @@ export default function Pathway({ p, quality = "high" }: { p: Palette; quality?:
         <icosahedronGeometry args={[1, 1]} />
         <meshStandardMaterial color="#3f8f4f" emissive="#14b8a6" emissiveIntensity={0.25 * p.night} flatShading />
       </instancedMesh>
+          </>
+        }
+      >
+        <InstancedModel model="flower3" places={models.f3} />
+        <InstancedModel model="flower4" places={models.f4} />
+        <InstancedModel model="bush" places={models.bush} />
+        <InstancedModel model="bushFlowers" places={models.bushF} />
+        <InstancedModel model="rock" places={models.rock} cast />
+        <InstancedModel model="pebble" places={models.pebble} />
+      </WithModels>
     </group>
   );
 }

@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { seeded } from "@/components/jungle/rand";
 import type { Palette } from "@/components/jungle/palette";
 import { groundY, obstacles, pathSamples } from "@/lib/world";
+import { InstancedModel, Place, scaleTo, WithModels } from "./GardenModels";
 
 const tmp = new THREE.Object3D();
 
@@ -18,7 +19,7 @@ function farFromPath(x: number, z: number, d: number) {
 }
 
 /* big trees: trunks plus three stacked canopies each, all instanced */
-export function ForestTrees({ p, quality = "high" }: { p: Palette; quality?: "high" | "low" }) {
+function ProceduralTrees({ p, quality = "high" }: { p: Palette; quality?: "high" | "low" }) {
   const trunks = useRef<THREE.InstancedMesh>(null);
   const c1 = useRef<THREE.InstancedMesh>(null);
   const c2 = useRef<THREE.InstancedMesh>(null);
@@ -58,8 +59,31 @@ export function ForestTrees({ p, quality = "high" }: { p: Palette; quality?: "hi
   );
 }
 
+export function ForestTrees({ p, quality = "high" }: { p: Palette; quality?: "high" | "low" }) {
+  const groups = useMemo(() => {
+    const trees = obstacles.filter((o) => o.kind === "tree").slice(0, quality === "high" ? 999 : 60);
+    const g: Record<"tree1" | "tree3" | "treeDead" | "treeTwisted", Place[]> = { tree1: [], tree3: [], treeDead: [], treeTwisted: [] };
+    trees.forEach((t, i) => {
+      const y = groundY(t.x, t.z);
+      const ry = i * 1.7;
+      const k = i % 9 === 0 ? "treeTwisted" : i % 7 === 0 ? "treeDead" : i % 2 ? "tree1" : "tree3";
+      const target = k === "treeTwisted" ? 12 + (i % 3) : k === "treeDead" ? 6 + (i % 3) : t.h * 1.1;
+      g[k].push({ x: t.x, y, z: t.z, ry, s: scaleTo(k, target) });
+    });
+    return g;
+  }, [quality]);
+  return (
+    <WithModels fallback={<ProceduralTrees p={p} quality={quality} />}>
+      <InstancedModel model="tree1" places={groups.tree1} cast />
+      <InstancedModel model="tree3" places={groups.tree3} cast />
+      <InstancedModel model="treeDead" places={groups.treeDead} cast />
+      <InstancedModel model="treeTwisted" places={groups.treeTwisted} cast />
+    </WithModels>
+  );
+}
+
 /* understory: ferns and glowing mushrooms between the trees */
-export function Understory({ p, quality = "high" }: { p: Palette; quality?: "high" | "low" }) {
+function ProceduralUnderstory({ p, quality = "high" }: { p: Palette; quality?: "high" | "low" }) {
   const ferns = useRef<THREE.InstancedMesh>(null);
   const caps = useRef<THREE.InstancedMesh>(null);
   const FERNS = quality === "high" ? 520 : 220;
@@ -108,6 +132,28 @@ export function Understory({ p, quality = "high" }: { p: Palette; quality?: "hig
         <meshStandardMaterial color="#a78bfa" emissive="#c084fc" emissiveIntensity={0.9 + 1.5 * p.night} toneMapped={false} />
       </instancedMesh>
     </>
+  );
+}
+
+export function Understory({ p, quality = "high" }: { p: Palette; quality?: "high" | "low" }) {
+  const ferns = useMemo(() => {
+    const r = seeded(31);
+    const out: Place[] = [];
+    let guard = 0;
+    const want = quality === "high" ? 170 : 70;
+    while (out.length < want && guard++ < 6000) {
+      const x = (r() - 0.5) * 90;
+      const z = 12 - r() * 70;
+      if (!farFromPath(x, z, 2.2)) continue;
+      out.push({ x, y: groundY(x, z), z, ry: r() * 6.28, s: 0.3 + r() * 0.35 });
+    }
+    return out;
+  }, [quality]);
+  return (
+    <WithModels fallback={<ProceduralUnderstory p={p} quality={quality} />}>
+      <InstancedModel model="fern" places={ferns} />
+      <MushroomsOnly p={p} quality={quality} />
+    </WithModels>
   );
 }
 
@@ -189,6 +235,37 @@ export function FireflyCloud({ center, p, count = 30, calm }: { center: React.Re
     <instancedMesh ref={ref} args={[undefined, undefined, count]} frustumCulled={false}>
       <sphereGeometry args={[0.05, 8, 8]} />
       <meshBasicMaterial color="#fde68a" transparent opacity={0.3 + 0.7 * p.night} toneMapped={false} />
+    </instancedMesh>
+  );
+}
+
+function MushroomsOnly({ p, quality = "high" }: { p: Palette; quality?: "high" | "low" }) {
+  const caps = useRef<THREE.InstancedMesh>(null);
+  const N = quality === "high" ? 70 : 30;
+  useLayoutEffect(() => {
+    const r = seeded(32);
+    let m = 0;
+    let guard = 0;
+    while (m < N && guard++ < 3000) {
+      const x = (r() - 0.5) * 70;
+      const z = 10 - r() * 60;
+      if (!farFromPath(x, z, 2.6)) continue;
+      const sc = 0.1 + r() * 0.16;
+      tmp.position.set(x, groundY(x, z) + sc * 0.6, z);
+      tmp.rotation.set(0, 0, 0);
+      tmp.scale.set(sc * 1.4, sc, sc * 1.4);
+      tmp.updateMatrix();
+      caps.current?.setMatrixAt(m++, tmp.matrix);
+    }
+    if (caps.current) {
+      caps.current.count = m;
+      caps.current.instanceMatrix.needsUpdate = true;
+    }
+  }, [N]);
+  return (
+    <instancedMesh ref={caps} args={[undefined, undefined, N]} frustumCulled={false}>
+      <sphereGeometry args={[1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2]} />
+      <meshStandardMaterial color="#a78bfa" emissive="#c084fc" emissiveIntensity={0.9 + 1.5 * p.night} toneMapped={false} />
     </instancedMesh>
   );
 }
