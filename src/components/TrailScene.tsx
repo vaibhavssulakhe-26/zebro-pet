@@ -9,7 +9,7 @@ import { useDaylight } from "@/lib/daylight";
 import { setAmbientNight } from "@/lib/sound";
 import { groundY, pathCurve, pathPointAt, repel, walkY } from "@/lib/world";
 import Creature from "./creatures/Creature";
-import { Fallback2D } from "./JungleScene";
+import SceneFallback from "./SceneFallback";
 import { makePalette } from "./jungle/palette";
 import SceneEnv from "./world/SceneEnv";
 import Garden, { Lantern } from "./world/Garden";
@@ -193,7 +193,7 @@ export default function TrailScene(props: Props) {
         cameraPos={[0, 3, 12]}
         fov={50}
         touchAction="pan-y"
-        fallback={<Fallback2D species={props.species} look={{ bodyColor: "midnight", eyeColor: "cyan", accessory: "none" }} mood="happy" stage={1} daylight={0} />}
+        fallback={<SceneFallback what="trail" />}
       >
         <Trail {...props} quality={quality} calm={calm} daylight={d} />
       </SceneShell>

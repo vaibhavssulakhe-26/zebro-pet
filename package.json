@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "seed": "tsx --env-file=.env.local scripts/seed-demo.ts"
+    "seed": "tsx --env-file=.env.local scripts/seed-demo.ts",
+    "migrate:panda": "tsx --env-file=.env.local scripts/migrate-panda.ts"
   },
   "dependencies": {
     "@react-three/drei": "10.7.9",

@@ -7,7 +7,7 @@ import * as THREE from "three";
 import { EXPLORE } from "@/lib/pet-config";
 import type { Look } from "@/lib/customize";
 import type { Mood } from "@/lib/types";
-import PetArt from "./PetArt";
+import SceneFallback from "./SceneFallback";
 import Creature from "./creatures/Creature";
 import { createCreatureState } from "@/lib/creature-state";
 import { makePalette } from "./jungle/palette";
@@ -18,8 +18,6 @@ import Terrain from "./world/Terrain";
 import { ForestTrees } from "./world/Vegetation";
 import { groundY, repel } from "@/lib/world";
 import { seeded } from "./jungle/rand";
-import Robot from "./Robot";
-import RobotFallback from "./RobotFallback";
 import SceneShell from "./SceneShell";
 
 export interface Game {
@@ -68,7 +66,6 @@ function World(props: Props & { calm: boolean }) {
   const stun = useRef(0);
   const invuln = useRef(0);
   const ended = useRef(false);
-  const robotRef = useRef<THREE.Group>(null);
   const rep2 = useMemo(() => ({ x: 0, z: 0 }), []);
   const petRef2 = pos;
   const cState = useRef(createCreatureState());
@@ -206,10 +203,6 @@ function World(props: Props & { calm: boolean }) {
       m.position.set(b.p.x + Math.sin(t * 25 + b.ph) * 0.04, groundY(b.p.x, b.p.z) + 0.7 + Math.sin(t * 3 + b.ph) * 0.12, b.p.z);
       m.scale.setScalar(0.85 + Math.sin(t * 9 + b.ph) * 0.12);
     });
-    if (robotRef.current) {
-      robotRef.current.position.set(pos.current.x, 1.5, pos.current.z);
-      robotRef.current.rotation.y = facing.current > 0 ? -0.4 : 0.4;
-    }
 
     // follow camera
     const cx = pos.current.x;
@@ -253,13 +246,7 @@ function World(props: Props & { calm: boolean }) {
         </mesh>
       ))}
 
-      {species === "panda" ? (
-        <Creature species={species} state={cState} night={palette.night} calm={calm} />
-      ) : (
-        <group ref={robotRef}>
-          <Robot mood={mood} stage={stage} look={look} calm={calm} glow={glow} />
-        </group>
-      )}
+      <Creature species="panda" state={cState} night={palette.night} calm={calm} />
     </>
   );
 }
@@ -274,14 +261,7 @@ export default function PlayScene(props: Props) {
         touchAction="none"
         cameraPos={[0, 3.6, 7.5]}
         fov={48}
-        fallback={
-          <div className="absolute inset-0 grid place-items-center bg-gradient-to-b from-[#0b2a3a] to-[#0b2a2a] p-6 text-center">
-            <div>
-              <PetArt species={props.species} className="mx-auto h-40" fallback={<RobotFallback mood={props.mood} stage={props.stage} look={props.look} />} />
-              <p className="mt-4 text-sm text-slate-200">Explore mode needs WebGL, which isn&apos;t available on this device. Try the care actions on the dashboard instead.</p>
-            </div>
-          </div>
-        }
+        fallback={<SceneFallback what="explore mode" />}
       >
         <World {...props} calm={calm} />
       </SceneShell>

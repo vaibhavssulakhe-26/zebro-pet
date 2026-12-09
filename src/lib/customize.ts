@@ -26,14 +26,8 @@ export const ACCESSORIES = [
   { id: "headphones", label: "Headphones" },
 ] as const;
 
-export const SPECIES = [
-  { id: "panda", label: "Panda", art: "/images/pet-panda.png", blurb: "Gentle and curious. Bamboo-leaf circuits." },
-] as const;
-
-export type SpeciesId = (typeof SPECIES)[number]["id"];
-
-export const speciesArt = (id: string | null | undefined) => SPECIES.find((s) => s.id === id)?.art ?? null;
-export const parseSpecies = (v: unknown): SpeciesId | null => SPECIES.find((s) => s.id === v)?.id ?? null;
+export type SpeciesId = "panda";
+export const parseSpecies = (v: unknown): SpeciesId | null => (v === "panda" ? "panda" : null);
 
 export const PERSONALITIES = ["curious", "calm", "playful", "dramatic", "quiet"] as const;
 

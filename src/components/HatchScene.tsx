@@ -1,16 +1,23 @@
 "use client";
 
+import { Sparkles } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { useReducedMotion } from "framer-motion";
-import type { Look } from "@/lib/customize";
-import Robot from "./Robot";
+import { createCreatureState } from "@/lib/creature-state";
+import Creature from "./creatures/Creature";
+import ModelWarning from "./ModelWarning";
+import { makePalette } from "./jungle/palette";
+import SceneFallback from "./SceneFallback";
 import SceneShell from "./SceneShell";
+import Sky from "./world/Sky";
+import SceneEnv from "./world/SceneEnv";
+import { FireflyCloud } from "./world/Vegetation";
 
 export type HatchPhase = "idle" | "hatching" | "done";
 
-export const HATCH_MS = 3600; // time until the robot is fully revealed
+export const HATCH_MS = 3600; // time until the panda is fully revealed
 
 function eggProfile() {
   const pts: THREE.Vector2[] = [];
@@ -30,7 +37,7 @@ const CRACKS = [
   { at: 0.85, pos: [-0.05, 0.6, 0.45], rot: -0.3, len: 0.3 },
 ] as const;
 
-function Egg({ phase, calm, look, showRobot }: { phase: HatchPhase; calm: boolean; look?: Look; showRobot: boolean }) {
+function Egg({ phase, calm }: { phase: HatchPhase; calm: boolean }) {
   const group = useRef<THREE.Group>(null);
   const top = useRef<THREE.Group>(null);
   const bottom = useRef<THREE.Group>(null);
@@ -38,6 +45,13 @@ function Egg({ phase, calm, look, showRobot }: { phase: HatchPhase; calm: boolea
   const robotWrap = useRef<THREE.Group>(null);
   const flash = useRef<THREE.PointLight>(null);
   const started = useRef(-1);
+  const pandaState = useRef(createCreatureState());
+  const [revealed, setRevealed] = useState(false);
+  useEffect(() => {
+    if (phase !== "hatching") return;
+    const t = setTimeout(() => setRevealed(true), HATCH_MS * 0.6);
+    return () => clearTimeout(t);
+  }, [phase]);
 
   const geo = useMemo(() => {
     const pts = eggProfile();
@@ -45,12 +59,14 @@ function Egg({ phase, calm, look, showRobot }: { phase: HatchPhase; calm: boolea
   }, []);
   const mat = useMemo(
     () =>
-      new THREE.MeshStandardMaterial({
-        color: "#3b2f8f",
+      new THREE.MeshPhysicalMaterial({
+        color: "#4a3aa8",
         emissive: "#7C3AED",
         emissiveIntensity: 0.6,
-        metalness: 0.3,
-        roughness: 0.25,
+        metalness: 0.25,
+        roughness: 0.18,
+        clearcoat: 1,
+        clearcoatRoughness: 0.12,
         side: THREE.DoubleSide,
       }),
     [],
@@ -107,6 +123,15 @@ function Egg({ phase, calm, look, showRobot }: { phase: HatchPhase; calm: boolea
     }
     if (p >= 0.6) g.rotation.z = 0;
 
+    {
+      const ps = pandaState.current;
+      ps.pos.set(0, -1.25, 0.2);
+      ps.heading = 0;
+      ps.posture = "stand";
+      ps.mood = "happy";
+      ps.glow = 1;
+      ps.look = null;
+    }
     if (flash.current) flash.current.intensity = p > 0.55 && p < 0.9 ? 14 * Math.sin(((p - 0.55) / 0.35) * Math.PI) : 0;
 
     if (robotWrap.current) {
@@ -118,6 +143,14 @@ function Egg({ phase, calm, look, showRobot }: { phase: HatchPhase; calm: boolea
 
   return (
     <>
+      <mesh position={[0, -1.5, 0]} receiveShadow>
+        <cylinderGeometry args={[1.25, 1.45, 0.5, 40]} />
+        <meshStandardMaterial color="#7d7a92" roughness={0.85} />
+      </mesh>
+      <mesh position={[0, -1.24, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[0.9, 1.0, 48]} />
+        <meshStandardMaterial color="#67e8f9" emissive="#67e8f9" emissiveIntensity={1.4} toneMapped={false} />
+      </mesh>
       <group ref={group} scale={1.45}>
         <group ref={top}>
           <mesh geometry={geo[0]} material={mat} />
@@ -141,30 +174,50 @@ function Egg({ phase, calm, look, showRobot }: { phase: HatchPhase; calm: boolea
         ))}
       </group>
       <pointLight ref={flash} position={[0, 0.2, 1.5]} color="#a5f3fc" intensity={0} distance={8} />
-      <group ref={robotWrap} position={[0, 0.5, 0]} scale={0.0001} visible={showRobot}>
-        <Robot mood="happy" stage={1} calm={calm} look={look} />
+      <group ref={robotWrap} position={[0, -1.25, 0.2]} scale={0.0001}>
+        <Creature species="panda" state={pandaState} night={0.8} calm={calm} />
       </group>
+      {revealed && !calm && <Sparkles count={60} scale={[4, 4, 4]} size={6} speed={0.8} color="#fff1b0" position={[0, 0, 0.5]} />}
     </>
   );
 }
 
-function EggFallback({ phase }: { phase: HatchPhase }) {
+
+function Garden({ calm }: { calm: boolean }) {
+  const p = useMemo(() => makePalette(0.16), []);
+  const center = useRef(new THREE.Vector3(0, -1, 0));
+  const trees = useMemo(() => Array.from({ length: 14 }, (_, i) => ({ a: (i / 14) * Math.PI * 2, r: 9 + (i % 3) * 2.2, h: 3.5 + (i % 4) }) ), []);
   return (
-    <div className="absolute inset-0 grid place-items-center">
-      <svg viewBox="0 0 120 160" className={`h-[70%] ${phase === "hatching" ? "animate-[shake_0.3s_linear_infinite]" : "animate-[bob_3s_ease-in-out_infinite]"} motion-reduce:animate-none`} role="img" aria-label="A glowing egg">
-        <ellipse cx="60" cy="90" rx="44" ry="58" fill="#3b2f8f" stroke="#7C3AED" strokeWidth="3" />
-        <path d="M40 70 l10 14 l-8 8 l12 14" stroke="#a5f3fc" strokeWidth="3" fill="none" opacity={phase === "idle" ? 0 : 1} />
-      </svg>
-    </div>
+    <>
+      <color attach="background" args={[p.sky]} />
+      <fog attach="fog" args={[p.fog, 8, 40]} />
+      <Sky p={p} center={center} calm={calm} />
+      <SceneEnv intensity={0.5} warm={p.warm} />
+      <ambientLight intensity={0.35} color="#8f93e6" />
+      <directionalLight position={[5, 6, 5]} intensity={1.1} color="#ffb98a" />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.76, 0]} receiveShadow>
+        <circleGeometry args={[40, 48]} />
+        <meshStandardMaterial color="#1f4a38" roughness={1} />
+      </mesh>
+      {trees.map((t, i) => (
+        <group key={i} position={[Math.cos(t.a) * t.r, -1.76, Math.sin(t.a) * t.r - 3]}>
+          <mesh position={[0, t.h / 2, 0]}><cylinderGeometry args={[0.2, 0.3, t.h, 7]} /><meshStandardMaterial color="#4a3326" roughness={1} /></mesh>
+          <mesh position={[0, t.h + 0.6, 0]}><icosahedronGeometry args={[1.5, 1]} /><meshStandardMaterial color="#2a7a55" flatShading roughness={0.9} /></mesh>
+        </group>
+      ))}
+      <FireflyCloud center={center} p={p} calm={calm} count={20} />
+    </>
   );
 }
 
-export default function HatchScene({ phase, look, showRobot = true }: { phase: HatchPhase; look?: Look; showRobot?: boolean }) {
+export default function HatchScene({ phase }: { phase: HatchPhase }) {
   const calm = !!useReducedMotion();
   return (
-    <div className="relative h-full w-full bg-[radial-gradient(ellipse_at_50%_70%,#0d1330_0%,#04060f_75%)]">
-      <SceneShell cameraZ={7.6} fallback={<EggFallback phase={phase} />}>
-        <Egg phase={phase} calm={calm} look={look} showRobot={showRobot} />
+    <div className="relative h-full w-full">
+      <ModelWarning />
+      <SceneShell night={false} cameraZ={8} cameraPos={[0, 0.8, 8]} fov={38} fallback={<SceneFallback what="hatching scene" />}>
+        <Garden calm={calm} />
+        <Egg phase={phase} calm={calm} />
       </SceneShell>
     </div>
   );

@@ -9,7 +9,7 @@ import type { Look } from "@/lib/customize";
 import type { Mood } from "@/lib/types";
 import { groundY, walkY } from "@/lib/world";
 import Creature from "./creatures/Creature";
-import { Fallback2D } from "./JungleScene";
+import SceneFallback from "./SceneFallback";
 import { makePalette } from "./jungle/palette";
 import SceneEnv from "./world/SceneEnv";
 import { Ball, Bowl, Station } from "./jungle/World";
@@ -213,7 +213,7 @@ export default function WorldScene(props: Props) {
         cameraPos={[0, 4, 14]}
         fov={45}
         touchAction="none"
-        fallback={<Fallback2D species={props.species} look={props.look} mood={props.mood} stage={props.stage} daylight={props.daylight} />}
+        fallback={<SceneFallback what="garden" />}
       >
         <World {...props} quality={quality} calm={calm} />
       </SceneShell>

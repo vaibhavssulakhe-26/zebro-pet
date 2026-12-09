@@ -4,11 +4,8 @@ import { AnimatePresence, motion } from "framer-motion";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import Customizer from "@/components/Customizer";
 import ChatPanel from "@/components/ChatPanel";
-import PetArt from "@/components/PetArt";
 import ProtectedPage from "@/components/ProtectedPage";
-import type { JungleSignal } from "@/components/JungleScene";
 import PetOverlay from "@/components/PetOverlay";
 import type { WorldCommand } from "@/components/world/Brain";
 import type { CameraMode } from "@/components/world/CameraRig";
@@ -28,11 +25,6 @@ import type { ActionResponse, Pet } from "@/lib/types";
 const WorldScene = dynamic(() => import("@/components/WorldScene"), {
   ssr: false,
   loading: () => <SceneLoader label="Growing the forest" />,
-});
-
-const JungleScene = dynamic(() => import("@/components/JungleScene"), {
-  ssr: false,
-  loading: () => <SceneLoader />,
 });
 
 const POLL_MS = 30_000;
@@ -62,15 +54,11 @@ function Dashboard() {
   const [pet, setPet] = useState<Pet | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [toast, setToast] = useState<{ text: string; ok: boolean } | null>(null);
-  const [signal, setSignal] = useState<JungleSignal | null>(null);
   const [loadError, setLoadError] = useState("");
-  const [draft, setDraft] = useState<Look | null>(null);
-  const [saving, setSaving] = useState(false);
   const daylight = useDaylight();
   const sceneRef = useRef<HTMLDivElement>(null);
   const [evolved, setEvolved] = useState<string | null>(null);
   const lastStage = useRef<number | null>(null);
-  const signalId = useRef(0);
   const [command, setCommand] = useState<WorldCommand | null>(null);
   const [cameraMode, setCameraMode] = useState<CameraMode>("follow");
   const [status, setStatus] = useState("resting");
@@ -116,8 +104,7 @@ function Dashboard() {
     lastStage.current = pet.stage;
   }, [pet]);
 
-  const fire = useCallback((type: JungleSignal["type"]) => {
-    setSignal({ type, id: ++signalId.current });
+  const fire = useCallback((type: "feed" | "charge" | "play" | "pet" | "levelup" | "wake") => {
     const map: Record<string, WorldCommand["name"]> = { feed: "feed", charge: "charge", play: "playball", pet: "pet", levelup: "levelup", wake: "wave" };
     setCommand({ name: map[type], id: ++cmdId.current });
   }, []);
@@ -173,21 +160,6 @@ function Dashboard() {
     },
     [busy, fire],
   );
-
-  const saveLook = useCallback(async () => {
-    if (!draft) return;
-    setSaving(true);
-    try {
-      const r = await api<{ pet: Pet }>("/api/pet/customize", { method: "PATCH", json: { look: draft } });
-      setPet(r.pet);
-      setDraft(null);
-      setToast({ text: "Looking sharp!", ok: true });
-    } catch (e) {
-      setToast({ text: (e as Error).message, ok: false });
-    } finally {
-      setSaving(false);
-    }
-  }, [draft]);
 
   const touch = useCallback(
     async (kind: "pet" | "flower") => {
@@ -258,7 +230,7 @@ function Dashboard() {
                   <>
                     <WorldScene
                       species={species}
-                      look={draft ?? pet}
+                      look={pet}
                       mood={pet.mood}
                       stage={pet.stage}
                       glow={glowLevel(pet.hunger, pet.energy, pet.happiness)}
@@ -296,27 +268,12 @@ function Dashboard() {
                       onSend={chat.send}
                     />
                   </>
-                ) : (
-                  <JungleScene
-                    species={pet.species}
-                    look={draft ?? pet}
-                    mood={pet.mood}
-                    stage={pet.stage}
-                    glow={glowLevel(pet.hunger, pet.energy, pet.happiness)}
-                    daylight={daylight}
-                    signal={signal}
-                    onPet={() => touch("pet")}
-                    onBowl={() => act("feed")}
-                    onStation={() => act("charge")}
-                    onBall={() => act("play")}
-                    onFlower={() => touch("flower")}
-                  />
-                )}
+                ) : null}
     
           {/* game-style HUD */}
           <div className="pointer-events-none absolute left-3 top-3 w-[min(19rem,calc(100%-9rem))] space-y-2 sm:w-72">
             <div className="flex items-center gap-2 rounded-2xl border border-neon/30 bg-ink/70 p-2 backdrop-blur">
-              <PetArt species={pet.species} eyeColor={pet.eyeColor} className="h-9 w-9" />
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-neon/20 font-bold" aria-hidden>{pet.petName[0]}</span>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-bold leading-tight">{pet.petName}</p>
                 <p className="mono truncate text-[10px] text-slate-300">Lv {pet.level} · {pet.stageName} · {MOOD_LABEL[pet.mood]}</p>
@@ -441,25 +398,6 @@ function Dashboard() {
             <SoundToggle />
           </div>
   
-          <div className="glass p-4">
-            {draft ? (
-              <div className="space-y-4">
-                <h2 className="text-sm font-semibold">Customize {pet.petName}</h2>
-                <Customizer look={draft} onLook={setDraft} />
-                <div className="flex gap-2">
-                  <button className="btn btn-primary" onClick={saveLook} disabled={saving}>{saving ? "Saving..." : "Save look"}</button>
-                  <button className="btn btn-ghost" onClick={() => setDraft(null)} disabled={saving}>Cancel</button>
-                </div>
-              </div>
-            ) : (
-              <button
-                className="btn btn-ghost w-full"
-                onClick={() => setDraft({ bodyColor: pet.bodyColor, eyeColor: pet.eyeColor, accessory: pet.accessory })}
-              >
-                Customize
-              </button>
-            )}
-          </div>
   
           <SenseControls onShake={() => act("play")} onVoice={onVoice} />
           </div>
