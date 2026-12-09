@@ -2,13 +2,17 @@
 
 import { useFrame, useThree } from "@react-three/fiber";
 import { useReducedMotion } from "framer-motion";
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { createCreatureState } from "@/lib/creature-state";
+import { useDaylight } from "@/lib/daylight";
+import { setAmbientNight } from "@/lib/sound";
 import { groundY, pathCurve, pathPointAt, repel, walkY } from "@/lib/world";
 import Creature from "./creatures/Creature";
 import { Fallback2D } from "./JungleScene";
 import { makePalette } from "./jungle/palette";
+import Garden, { Lantern } from "./world/Garden";
+import Sky from "./world/Sky";
 import SceneShell from "./SceneShell";
 import Pathway from "./world/Pathway";
 import Terrain from "./world/Terrain";
@@ -60,8 +64,9 @@ function Prop({ kind, u, side }: { kind: (typeof KINDS)[number]; u: number; side
   );
 }
 
-function Trail({ species, progress, roam, roaming, quality, calm }: Props & { quality: "high" | "low"; calm: boolean }) {
-  const p = useMemo(() => makePalette(0.05), []);
+function Trail({ species, progress, roam, roaming, quality, calm, daylight }: Props & { quality: "high" | "low"; calm: boolean; daylight: number }) {
+  const p = useMemo(() => makePalette(Math.round(daylight * 40) / 40), [daylight]);
+  const headingRef = useRef(0);
   const state = useRef(createCreatureState());
   const petRef = useRef(state.current.pos);
   const torch = useRef<THREE.PointLight>(null);
@@ -108,13 +113,17 @@ function Trail({ species, progress, roam, roaming, quality, calm }: Props & { qu
     }
     s.pos.set(m.pos.x, groundY(m.pos.x, m.pos.z), m.pos.z);
     s.heading = m.heading;
+    headingRef.current = m.heading;
     s.speed = Math.min(2.6, prev.distanceTo(s.pos) / Math.max(dt, 1e-3));
     s.mood = "happy";
     s.glow = 1;
     s.look = null;
 
     // the pet is the torch
-    if (torch.current) torch.current.position.set(s.pos.x, s.pos.y + 1.4, s.pos.z + 0.4);
+    if (torch.current) {
+      torch.current.position.set(s.pos.x, s.pos.y + 1.4, s.pos.z + 0.4);
+      torch.current.intensity = 26 * Math.pow(p.night, 1.5);
+    }
 
     // chase camera: behind and above, looking at the pet
     const back = new THREE.Vector3(-Math.sin(m.heading), 0, -Math.cos(m.heading));
@@ -128,12 +137,16 @@ function Trail({ species, progress, roam, roaming, quality, calm }: Props & { qu
 
   return (
     <>
-      <color attach="background" args={["#070b1c"]} />
-      <fog attach="fog" args={["#0a1230", 3, quality === "high" ? 26 : 20]} />
-      <ambientLight intensity={0.22} color="#6b74c9" />
-      <hemisphereLight args={["#4b5bd6", "#10201c", 0.25]} />
-      <directionalLight position={[-6, 8, -4]} intensity={0.35} color="#8b5cf6" />
-      <pointLight ref={torch} intensity={26} distance={20} color={"#7dffd9"} decay={1.6} />
+      <color attach="background" args={[p.sky]} />
+      <fog attach="fog" args={[p.fog, 3 + 22 * (1 - p.night), (quality === "high" ? 30 : 24) + 36 * (1 - p.night)]} />
+      <Sky p={p} center={petRef} calm={calm} />
+      <ambientLight intensity={p.ambient * 0.8} color={p.ambientColor} />
+      <hemisphereLight args={["#bfe9ff", "#2a3a2a", 0.15 + 0.35 * (1 - p.night)]} />
+      <directionalLight position={[6, 9, 5]} intensity={p.sun} color={p.sunColor} />
+      <directionalLight position={[-6, 8, -4]} intensity={p.moon + 0.15} color="#8b5cf6" />
+      <Garden p={p} calm={calm} quality={quality} center={petRef} />
+      <Lantern pos={petRef} heading={headingRef} p={p} />
+      <pointLight ref={torch} intensity={26} distance={20} color="#7dffd9" decay={1.6} />
       <Terrain p={p} />
       <Pathway p={p} quality={quality} />
       <ForestTrees p={p} quality={quality} />
@@ -152,19 +165,34 @@ export const TRAIL_LENGTH = () => pathCurve.getLength();
 
 export default function TrailScene(props: Props) {
   const calm = !!useReducedMotion();
+  const target = useDaylight();
+  // dark and lantern-lit at the intro, then the world fades into the real time of day
+  const [d, setD] = useState(0);
+  useEffect(() => {
+    if (!props.started) return setD(0);
+    const t0 = performance.now();
+    const id = setInterval(() => {
+      const k = Math.min(1, (performance.now() - t0) / (calm ? 1 : 4500));
+      setD(target * k * k * (3 - 2 * k));
+      if (k >= 1) clearInterval(id);
+    }, 80);
+    return () => clearInterval(id);
+  }, [props.started, target, calm]);
+  useEffect(() => setAmbientNight(1 - d), [d]);
   const quality = useMemo<"high" | "low">(() => (typeof window !== "undefined" && window.innerWidth < 640 ? "low" : "high"), []);
   return (
     <div className="absolute inset-0">
       <SceneShell
         night={false}
         bloom={quality === "high"}
-        bloomThreshold={0.75}
+        dof={false}
+        bloomThreshold={0.8}
         cameraPos={[0, 3, 12]}
         fov={50}
         touchAction="pan-y"
         fallback={<Fallback2D species={props.species} look={{ bodyColor: "midnight", eyeColor: "cyan", accessory: "none" }} mood="happy" stage={1} daylight={0} />}
       >
-        <Trail {...props} quality={quality} calm={calm} />
+        <Trail {...props} quality={quality} calm={calm} daylight={d} />
       </SceneShell>
     </div>
   );

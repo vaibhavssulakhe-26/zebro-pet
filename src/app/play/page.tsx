@@ -103,7 +103,7 @@ function Explore() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold">Explore the jungle</h1>
+        <h1 className="text-2xl font-bold">Explore the garden</h1>
         <div className="flex gap-2">
           <SoundToggle />
           <Link href="/dashboard" className="btn btn-ghost !min-h-[40px] text-sm">Back to {pet.petName}</Link>
@@ -170,7 +170,7 @@ function Explore() {
                   <p className="mono text-sm text-slate-300" role="status">Counting your score...</p>
                 ) : (
                   <>
-                    <h2 className="text-2xl font-bold">60 seconds in the wild</h2>
+                    <h2 className="text-2xl font-bold">60 seconds in the garden</h2>
                     <p className="text-sm text-slate-300">
                       Grab fireflies (1) and energy fruit (3). Dodge the dark glitch blobs, they cost points and slow you down.
                       {pet.energy < EXPLORE.minEnergy && ` ${pet.petName} is too tired right now. Charge first.`}

@@ -11,7 +11,12 @@ import PetArt from "./PetArt";
 import Creature from "./creatures/Creature";
 import { createCreatureState } from "@/lib/creature-state";
 import { makePalette } from "./jungle/palette";
-import { Forest, Tufts } from "./jungle/World";
+import { Tufts } from "./jungle/World";
+import Garden from "./world/Garden";
+import Sky from "./world/Sky";
+import Terrain from "./world/Terrain";
+import { ForestTrees } from "./world/Vegetation";
+import { groundY, repel } from "@/lib/world";
 import { seeded } from "./jungle/rand";
 import Robot from "./Robot";
 import RobotFallback from "./RobotFallback";
@@ -64,6 +69,8 @@ function World(props: Props & { calm: boolean }) {
   const invuln = useRef(0);
   const ended = useRef(false);
   const robotRef = useRef<THREE.Group>(null);
+  const rep2 = useMemo(() => ({ x: 0, z: 0 }), []);
+  const petRef2 = pos;
   const cState = useRef(createCreatureState());
   const heading = useRef(0);
   const curSpeed = useRef(0);
@@ -77,7 +84,7 @@ function World(props: Props & { calm: boolean }) {
 
   // (re)start a run
   useEffect(() => {
-    pos.current.set(0, 0, 0);
+    pos.current.set(0, 0, 6);
     stun.current = 0;
     invuln.current = 0;
     ended.current = false;
@@ -119,8 +126,9 @@ function World(props: Props & { calm: boolean }) {
         dz /= len;
       }
       const sp = SPEED * (stun.current > 0 ? 0.35 : 1);
-      pos.current.x = THREE.MathUtils.clamp(pos.current.x + dx * sp * dt, -BOUND, BOUND);
-      pos.current.z = THREE.MathUtils.clamp(pos.current.z + dz * sp * dt, -BOUND, BOUND);
+      repel(pos.current.x, pos.current.z, 0.8, rep2);
+      pos.current.x = THREE.MathUtils.clamp(pos.current.x + (dx * sp + rep2.x * 3) * dt, -BOUND, BOUND);
+      pos.current.z = THREE.MathUtils.clamp(pos.current.z + (dz * sp + rep2.z * 3) * dt, -BOUND, BOUND);
       if (dx > 0.15) facing.current = -1; // art faces left
       else if (dx < -0.15) facing.current = 1;
 
@@ -164,6 +172,7 @@ function World(props: Props & { calm: boolean }) {
 
     // drive the 3D pet: face the way it runs, legs follow the real speed
     const cs = cState.current;
+    pos.current.y = groundY(pos.current.x, pos.current.z);
     cs.pos.copy(pos.current);
     if (running && !ended.current) {
       const kk = keys.current;
@@ -185,16 +194,16 @@ function World(props: Props & { calm: boolean }) {
     // meshes
     flies.forEach((f, i) => {
       const m = flyMesh.current[i];
-      if (m) m.position.copy(f.p);
+      if (m) m.position.set(f.p.x, groundY(f.p.x, f.p.z) + f.p.y, f.p.z);
     });
     fruits.forEach((f, i) => {
       const m = fruitMesh.current[i];
-      if (m) m.position.set(f.p.x, 0.7 + Math.sin(t * 2 + f.ph) * 0.15, f.p.z);
+      if (m) m.position.set(f.p.x, groundY(f.p.x, f.p.z) + 0.7 + Math.sin(t * 2 + f.ph) * 0.15, f.p.z);
     });
     blobs.forEach((b, i) => {
       const m = blobMesh.current[i];
       if (!m) return;
-      m.position.set(b.p.x + Math.sin(t * 25 + b.ph) * 0.04, 0.7 + Math.sin(t * 3 + b.ph) * 0.12, b.p.z);
+      m.position.set(b.p.x + Math.sin(t * 25 + b.ph) * 0.04, groundY(b.p.x, b.p.z) + 0.7 + Math.sin(t * 3 + b.ph) * 0.12, b.p.z);
       m.scale.setScalar(0.85 + Math.sin(t * 9 + b.ph) * 0.12);
     });
     if (robotRef.current) {
@@ -206,24 +215,23 @@ function World(props: Props & { calm: boolean }) {
     const cx = pos.current.x;
     const cz = pos.current.z + 6.6;
     camera.position.x = THREE.MathUtils.damp(camera.position.x, cx, 4, dt);
-    camera.position.y = THREE.MathUtils.damp(camera.position.y, 3.2, 4, dt);
+    camera.position.y = THREE.MathUtils.damp(camera.position.y, pos.current.y + 3.2, 4, dt);
     camera.position.z = THREE.MathUtils.damp(camera.position.z, cz, 4, dt);
-    camera.lookAt(pos.current.x, 1.7, pos.current.z);
+    camera.lookAt(pos.current.x, pos.current.y + 1.2, pos.current.z);
   });
 
   return (
     <>
       <color attach="background" args={[palette.sky]} />
-      <fog attach="fog" args={[palette.fog, 8, 30]} />
+      <fog attach="fog" args={[palette.fog, 10, 44]} />
       <ambientLight intensity={palette.ambient} color={palette.ambientColor} />
-      <directionalLight position={[5, 8, 5]} intensity={palette.sun} color="#fff3d6" />
+      <directionalLight position={[5, 8, 5]} intensity={palette.sun} color={palette.sunColor} />
       <directionalLight position={[-5, 4, -3]} intensity={palette.moon} color="#8b5cf6" />
 
-      <mesh rotation={[-Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[60, 48]} />
-        <meshStandardMaterial color={palette.ground} emissive={palette.ground} emissiveIntensity={0.6 * palette.night} roughness={1} />
-      </mesh>
-      <Forest p={palette} />
+      <Sky p={palette} center={petRef2} calm={calm} />
+      <Terrain p={palette} />
+      <Garden p={palette} calm={calm} quality="low" center={petRef2} />
+      <ForestTrees p={palette} quality="low" />
       <Tufts p={palette} />
 
       {flies.map((_, i) => (
