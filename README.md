@@ -2,6 +2,9 @@
 
 A 3D robot pet that keeps living while you're away. Hatch an egg, feed, charge and play with your robot, and chat with an AI personality that knows how it's feeling.
 
+**Live demo:** https://zebro-pet.vercel.app
+**Repo:** https://github.com/vaibhavssulakhe-26/zebro-pet
+
 Built for **RoboFiesta, Problem Statement 3** (virtual pet / companion with a real backend).
 
 ## Problem statement (PS3)
