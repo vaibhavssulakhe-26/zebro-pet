@@ -26,7 +26,7 @@ export default function Logo() {
         </svg>
       )}
       <span>
-        Tomo<span className="text-neon">GPT</span>chi
+        Zebro <span className="text-neon">Pet</span>
       </span>
     </Link>
   );

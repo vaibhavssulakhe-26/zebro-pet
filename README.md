@@ -1,4 +1,4 @@
-# TomoGPTchi
+# Zebro Pet
 
 A 3D robot pet that keeps living while you're away. Hatch an egg, feed, charge and play with your robot, and chat with an AI personality that knows how it's feeling.
 
@@ -8,7 +8,7 @@ Built for **RoboFiesta, Problem Statement 3** (virtual pet / companion with a re
 
 Build a full-stack virtual pet where the pet's state is real and server-owned: needs decay with time (even when the owner is offline), care actions are validated, progress is persisted in a database, and the owner can interact with the pet through an AI conversation.
 
-How TomoGPTchi answers it:
+How Zebro Pet answers it:
 
 - Stats (fullness, energy, happiness) are stored in Firestore with a `lastUpdatedAt` timestamp. Every fetch and action recomputes the decay on the server, clamps to 0-100 and writes it back. The client never sends stats.
 - Care actions have rules (too full, too tired, too hungry to play), give XP, and are logged per pet.

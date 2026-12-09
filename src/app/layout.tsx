@@ -7,7 +7,7 @@ const display = Space_Grotesk({ subsets: ["latin"], variable: "--font-display" }
 const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono" });
 
 export const metadata: Metadata = {
-  title: "TomoGPTchi - your AI robot pet",
+  title: "Zebro Pet - your AI robot pet",
   description: "Hatch, raise and chat with a 3D robot companion that really gets hungry while you're away.",
 };
 
