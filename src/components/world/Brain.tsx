@@ -6,10 +6,10 @@ import * as THREE from "three";
 import type { CreatureState, OneShot, VoicePhase } from "@/lib/creature-state";
 import type { PetCommand } from "@/lib/pet-commands";
 import type { Mood } from "@/lib/types";
-import { groundY, nearestPathU, pathPointAt, repel } from "@/lib/world";
+import { GARDEN, groundY, nearestPathU, pathPointAt, repel } from "@/lib/world";
 
 export interface WorldCommand {
-  name: PetCommand | "levelup" | "pet" | "feed" | "charge" | "playball";
+  name: PetCommand | "levelup" | "pet" | "feed" | "charge" | "playball" | "swing";
   id: number;
 }
 
@@ -187,6 +187,11 @@ export default function Brain(props: BrainProps) {
           wake();
           bb.mode = "idle";
           bb.errand = { at: BOWL.clone(), shot: "eat", fired: false, t: 0 };
+          break;
+        case "swing":
+          wake();
+          bb.mode = "idle";
+          bb.errand = { at: new THREE.Vector3(GARDEN.swing.x, 0, GARDEN.swing.z + 1.6), shot: "happy", fired: false, t: 0 };
           break;
         case "charge":
           wake();

@@ -270,6 +270,7 @@ function Dashboard() {
                       onBowl={() => act("feed")}
                       onStation={() => act("charge")}
                       onBall={() => act("play")}
+                      onSwing={() => runCommand("swing")}
                       onStatus={setStatus}
                     />
                     <PetOverlay

@@ -1,6 +1,6 @@
 "use client";
 
-import { Bloom, EffectComposer } from "@react-three/postprocessing";
+import { Bloom, DepthOfField, EffectComposer, Vignette } from "@react-three/postprocessing";
 import { Canvas } from "@react-three/fiber";
 import { Component, ReactNode, useEffect, useState } from "react";
 
@@ -50,9 +50,11 @@ interface Props {
   fov?: number;
   shadows?: boolean;
   bloom?: boolean;
+  dof?: boolean;
+  vignette?: boolean;
 }
 
-export default function SceneShell({ children, fallback, cameraZ = 7.4, night = true, bloomThreshold = 0.55, touchAction = "pan-y", cameraPos, fov = 35, shadows = false, bloom = true }: Props) {
+export default function SceneShell({ children, fallback, cameraZ = 7.4, night = true, bloomThreshold = 0.55, touchAction = "pan-y", cameraPos, fov = 35, shadows = false, bloom = true, dof = false, vignette = true }: Props) {
   const [support, setSupport] = useState<boolean | null>(null);
   const [ready, setReady] = useState(false);
   const [lost, setLost] = useState(false);
@@ -90,6 +92,8 @@ export default function SceneShell({ children, fallback, cameraZ = 7.4, night = 
         {bloom && (
           <EffectComposer multisampling={0}>
             <Bloom intensity={0.85} luminanceThreshold={bloomThreshold} luminanceSmoothing={0.2} mipmapBlur />
+            {dof ? <DepthOfField focusDistance={0.015} focalLength={0.06} bokehScale={2.2} height={480} /> : <></>}
+            {vignette ? <Vignette offset={0.3} darkness={0.55} /> : <></>}
           </EffectComposer>
         )}
       </Canvas>
