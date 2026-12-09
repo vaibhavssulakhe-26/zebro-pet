@@ -2,7 +2,7 @@ import OpenAI from "openai";
 import type { Mood } from "./pet-engine";
 
 const GROQ_BASE_URL = "https://api.groq.com/openai/v1";
-const CHAT_MODEL = "llama-3.3-70b-versatile";
+const CHAT_MODEL = "openai/gpt-oss-20b";
 
 const FALLBACKS: Record<Mood, string[]> = {
   hungry: [
@@ -76,7 +76,9 @@ export async function petReply(ctx: ChatContext, history: ChatTurn[]) {
     const client = new OpenAI({ apiKey: key, baseURL: GROQ_BASE_URL, timeout: 8000, maxRetries: 0 });
     const res = await client.chat.completions.create({
       model: CHAT_MODEL,
-      max_tokens: 120,
+      // gpt-oss reasons before answering, so leave room beyond the visible reply
+      max_tokens: 400,
+      reasoning_effort: "low",
       temperature: 0.9,
       messages: [{ role: "system", content: systemPrompt(ctx) }, ...history],
     });
