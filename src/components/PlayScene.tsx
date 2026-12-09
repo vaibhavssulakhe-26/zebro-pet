@@ -245,7 +245,7 @@ function World(props: Props & { calm: boolean }) {
         </mesh>
       ))}
 
-      {species === "panda" || species === "panther" ? (
+      {species === "panda" ? (
         <Creature species={species} state={cState} night={palette.night} calm={calm} />
       ) : (
         <group ref={robotRef}>

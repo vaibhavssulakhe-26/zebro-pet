@@ -19,13 +19,13 @@ export const BOWL = new THREE.Vector3(-3.4, 0, 6.2);
 export const STATION = new THREE.Vector3(3.4, 0, 6.2);
 export const BALL = new THREE.Vector3(0.6, 0, 7.4);
 
-const SPEEDS = { panda: { walk: 1.0, run: 1.7 }, panther: { walk: 1.4, run: 2.5 } };
-const HEAD_H = { panda: 0.95, panther: 1.25 };
+const SPEEDS = { panda: { walk: 1.0, run: 1.7 } };
+const HEAD_H = { panda: 0.95 };
 const TURN = 3.4;
 
 export interface BrainProps {
   state: React.RefObject<CreatureState>;
-  species: "panda" | "panther";
+  species: "panda";
   mood: Mood;
   glow: number;
   command: WorldCommand | null;
@@ -74,6 +74,8 @@ export default function Brain(props: BrainProps) {
     arrivedLook: false,
     status: "",
     intro: true,
+    nextIdle: 7,
+    sitUntil: 0,
   });
 
   // spawn in the forest and walk down the path toward the viewer
@@ -268,7 +270,7 @@ export default function Brain(props: BrainProps) {
         const diff = ang(s.heading, want);
         s.heading += THREE.MathUtils.clamp(diff, -TURN * dt, TURN * dt);
         const slow = THREE.MathUtils.clamp(1 - Math.abs(diff) / 1.7, 0.12, 1);
-        const base = dist > 7 && !hero ? sp.run : sp.walk;
+        const base = (dist > 7 && !hero ? sp.run : sp.walk) * (p.mood === "tired" ? 0.7 : 1);
         const ease = easeOut ? Math.min(1, (dist - arrive) / 1.4 + 0.2) : 1;
         targetSpeed = base * slow * ease;
         bb.arrivedLook = false;
@@ -328,6 +330,24 @@ export default function Brain(props: BrainProps) {
     // body follows the head when it can't turn further
     if (!target && s.posture === "stand" && Math.abs(s.bodyTurnWanted) > 0.45 && s.speed < 0.08) {
       s.heading += THREE.MathUtils.clamp(s.bodyTurnWanted, -1, 1) * dt * 1.3;
+    }
+
+    // little idle behaviours when nothing else is going on
+    if (bb.sitUntil && t > bb.sitUntil && s.posture === "sit") {
+      s.posture = "stand";
+      bb.sitUntil = 0;
+    }
+    if (!hero && !target && !err && s.posture === "stand" && s.speed < 0.05 && t > bb.nextIdle && p.voice === "idle") {
+      const tired = p.mood === "tired";
+      const roll = Math.random();
+      if (tired ? roll < 0.55 : roll < 0.15) shot("yawn");
+      else if (roll < 0.4) shot("sniff");
+      else if (roll < 0.6) shot("stretch");
+      else if (roll < 0.8) {
+        s.posture = "sit";
+        bb.sitUntil = t + 7;
+      } else bb.errand = { at: BALL.clone(), shot: "play", fired: false, t: 0 };
+      bb.nextIdle = t + (tired ? 5 : 8) + Math.random() * 6;
     }
 
     // tired pets nod off when left alone

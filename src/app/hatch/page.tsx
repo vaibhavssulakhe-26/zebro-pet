@@ -29,7 +29,7 @@ function HatchFlow() {
   const [name, setName] = useState("");
   const [look, setLook] = useState<Look>(DEFAULT_LOOK);
   const [personality, setPersonality] = useState("curious");
-  const [species, setSpecies] = useState<SpeciesId>("panther");
+  const [species, setSpecies] = useState<SpeciesId>("panda");
   const [revealed, setRevealed] = useState(false);
   const spriteOk = useSpriteOk(species) === true;
   const [error, setError] = useState("");

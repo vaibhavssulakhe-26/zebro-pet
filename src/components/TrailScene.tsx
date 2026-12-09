@@ -18,7 +18,7 @@ export const STOPS = [0.03, 0.17, 0.32, 0.48, 0.63, 0.79, 0.94];
 const KINDS = ["sign", "tablet", "banner", "sign", "tablet", "banner", "sign"] as const;
 
 interface Props {
-  species: "panda" | "panther";
+  species: "panda";
   progress: React.RefObject<number>;
   roam: React.RefObject<{ x: number; y: number }>;
   roaming: React.RefObject<boolean>;
@@ -133,7 +133,7 @@ function Trail({ species, progress, roam, roaming, quality, calm }: Props & { qu
       <ambientLight intensity={0.22} color="#6b74c9" />
       <hemisphereLight args={["#4b5bd6", "#10201c", 0.25]} />
       <directionalLight position={[-6, 8, -4]} intensity={0.35} color="#8b5cf6" />
-      <pointLight ref={torch} intensity={species === "panda" ? 26 : 30} distance={20} color={species === "panda" ? "#7dffd9" : "#5fd8ff"} decay={1.6} />
+      <pointLight ref={torch} intensity={26} distance={20} color={"#7dffd9"} decay={1.6} />
       <Terrain p={p} />
       <Pathway p={p} quality={quality} />
       <ForestTrees p={p} quality={quality} />

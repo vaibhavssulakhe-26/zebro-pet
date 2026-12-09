@@ -27,7 +27,6 @@ export const ACCESSORIES = [
 ] as const;
 
 export const SPECIES = [
-  { id: "panther", label: "Panther", art: "/images/pet-panther.png", blurb: "Brave and sharp. Glowing antlers, sleek armor." },
   { id: "panda", label: "Panda", art: "/images/pet-panda.png", blurb: "Gentle and curious. Bamboo-leaf circuits." },
 ] as const;
 

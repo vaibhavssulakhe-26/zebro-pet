@@ -92,7 +92,7 @@ function Dashboard() {
     },
   });
   sendRef.current = chat.send;
-  const species = pet?.species === "panda" || pet?.species === "panther" ? pet.species : null;
+  const species = pet ? ("panda" as const) : null;
   const voice = usePetVoice(species, (text) => sendRef.current(text));
   voiceRef.current = voice;
   const voicePhase = voice.listening ? "listening" : chat.busy ? "thinking" : voice.speaking ? "speaking" : "idle";

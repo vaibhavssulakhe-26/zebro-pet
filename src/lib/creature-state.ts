@@ -2,7 +2,7 @@ import * as THREE from "three";
 import type { Mood } from "./types";
 
 export type Posture = "stand" | "sit" | "sleep";
-export type OneShot = "jump" | "happy" | "eat" | "charge" | "play" | "wave";
+export type OneShot = "jump" | "happy" | "eat" | "charge" | "play" | "wave" | "sniff" | "stretch" | "yawn";
 export type VoicePhase = "idle" | "listening" | "thinking" | "speaking";
 
 // Everything the rig needs to pose a pet. Owned by whoever drives the pet

@@ -55,7 +55,7 @@ export function toView(pet: PetDoc, now: number, activities: ActivityView[] = []
     stageName: stage.name,
     mood: moodFor(pet),
     personality: pet.personality,
-    species: parseSpecies(pet.species) as SpeciesId | null,
+    species: "panda" as SpeciesId, // every pet is a robot panda now
     bodyColor: (pet.bodyColor ?? DEFAULT_LOOK.bodyColor) as Look["bodyColor"],
     eyeColor: (pet.eyeColor ?? DEFAULT_LOOK.eyeColor) as Look["eyeColor"],
     accessory: (pet.accessory ?? DEFAULT_LOOK.accessory) as Look["accessory"],
@@ -95,8 +95,8 @@ export async function getDecayedPet(uid: string): Promise<{ pet: PetDoc; now: nu
 }
 
 export async function hatchPet(uid: string, rawName: string, rawLook: unknown, rawPersonality: unknown, rawSpecies: unknown) {
-  const species = parseSpecies(rawSpecies);
-  if (!species) throw new HttpError(400, "Choose a Panther or a Panda");
+  const species = parseSpecies(rawSpecies ?? "panda");
+  if (!species) throw new HttpError(400, "Choose a Panda");
   const look = parseLook(rawLook as Partial<Look>);
   if (!look) throw new HttpError(400, "Pick a valid color and accessory");
   const personality = PERSONALITIES.find((p) => p === rawPersonality);

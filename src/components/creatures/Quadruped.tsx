@@ -148,7 +148,7 @@ export default function Quadruped({ spec, slots, state, eyeColor, glowColor, nig
       a.shotT = 0;
       a.shotType = s.shot.type;
     }
-    const shotLen = a.shotType === "jump" ? 0.9 : a.shotType === "eat" ? 2.2 : a.shotType === "charge" ? 2.2 : 1.8;
+    const shotLen = a.shotType === "jump" ? 0.9 : a.shotType === "eat" || a.shotType === "charge" ? 2.2 : a.shotType === "sniff" ? 2.2 : a.shotType === "stretch" ? 2.6 : a.shotType === "yawn" ? 2.4 : 1.8;
     if (a.shotT < 1) a.shotT = Math.min(1, a.shotT + dt / shotLen);
     const shotOn = a.shotT < 1;
     const sp = a.shotT;
@@ -179,7 +179,8 @@ export default function Quadruped({ spec, slots, state, eyeColor, glowColor, nig
     const breath = Math.sin(t * (s.mood === "tired" ? 1.2 : 1.9)) * 0.012;
     a.bodyY = damp(a.bodyY, bodyTarget + 0.07, 8, dt);
     const eatDip = shotOn && a.shotType === "eat" ? Math.sin(sp * Math.PI * 7) * 0.02 : 0;
-    const pitchTarget = -0.62 * sitFactor + (shotOn && a.shotType === "eat" ? 0.18 * Math.sin(sp * Math.PI) : 0) - (tuck * 0.2) + Math.sin(a.phase * Math.PI * 2) * 0.02 * a.gait;
+    const stretchLean = shotOn && a.shotType === "stretch" ? Math.sin(sp * Math.PI) * 0.3 : 0;
+    const pitchTarget = stretchLean - 0.62 * sitFactor + (shotOn && a.shotType === "eat" ? 0.18 * Math.sin(sp * Math.PI) : 0) - (tuck * 0.2) + Math.sin(a.phase * Math.PI * 2) * 0.02 * a.gait;
     a.pitch = damp(a.pitch, pitchTarget, 7, dt);
 
     // ---- placement in the world
@@ -264,6 +265,10 @@ export default function Quadruped({ spec, slots, state, eyeColor, glowColor, nig
       yawT += Math.sin(t * 2.2) * 0.06;
     }
     if (shotOn && a.shotType === "eat") pitchT += 0.45 * Math.sin(sp * Math.PI * 7) * 0.5 + 0.2;
+    if (shotOn && a.shotType === "sniff") pitchT += 0.5 * Math.sin(sp * Math.PI) + Math.sin(sp * Math.PI * 9) * 0.08;
+    if (shotOn && a.shotType === "stretch") pitchT -= 0.3 * Math.sin(sp * Math.PI);
+    const yawnAmt = shotOn && a.shotType === "yawn" ? Math.sin(sp * Math.PI) : 0;
+    if (yawnAmt) pitchT -= 0.35 * yawnAmt;
     a.headPitch = damp(a.headPitch, pitchT, 6, dt);
     a.yaw = damp(a.yaw, yawT, 6, dt);
     a.tilt = damp(a.tilt, tilt, 5, dt);
@@ -280,7 +285,7 @@ export default function Quadruped({ spec, slots, state, eyeColor, glowColor, nig
     // jaw
     if (refs.jaw.current) {
       const eatOpen = shotOn && a.shotType === "eat" ? Math.abs(Math.sin(sp * Math.PI * 7)) * 0.5 : 0;
-      refs.jaw.current.rotation.x = damp(refs.jaw.current.rotation.x, s.mouth * 0.45 + eatOpen, 18, dt);
+      refs.jaw.current.rotation.x = damp(refs.jaw.current.rotation.x, s.mouth * 0.45 + eatOpen + yawnAmt * 0.7, 18, dt);
     }
 
     // blinking and lids: 1 = open
@@ -292,6 +297,7 @@ export default function Quadruped({ spec, slots, state, eyeColor, glowColor, nig
     if (t < a.blinkUntil) openT = 0.06;
     if (tired) openT = Math.min(openT, 0.45);
     if (a.sleep > 0.5) openT = 0.04;
+    if (yawnAmt > 0.3) openT = 0.06;
     if (s.voice === "listening") openT = Math.min(1.1, openT * 1.1);
     a.open = damp(a.open, openT, 22, dt);
     for (const lid of [refs.lidL.current, refs.lidR.current]) if (lid) lid.scale.y = Math.max(0.04, a.open);

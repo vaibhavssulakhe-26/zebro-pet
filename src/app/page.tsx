@@ -16,7 +16,7 @@ const TrailScene = dynamic(() => import("@/components/TrailScene"), { ssr: false
 const TRAIL_M = 62; // approximate path length in metres, for the distance counter
 
 const STAGES = [
-  { title: "Meet the pet", kind: "Signboard", body: "Pick a robot Panther or Panda. Each has its own look, voice and personality, and it will remember how you treat it." },
+  { title: "Meet the pet", kind: "Signboard", body: "Meet your robot panda: its own look, voice and personality, and it remembers how you treat it." },
   { title: "Hatch and customise", kind: "Stone tablet", body: "Crack a glowing egg, choose body colour, eye glow and an accessory, then give your pet a name." },
   { title: "Real-time needs", kind: "Banner", body: "Hunger, energy and mood keep changing on our servers while you are away. Come back to a pet with opinions." },
   { title: "Chat with your pet", kind: "Signboard", body: "Talk or type. Say \"come here\" or \"let's go for a walk\" and it really does it, answering in its own voice." },
@@ -31,7 +31,7 @@ export default function Home() {
   const { user } = useAuth();
   const calm = !!useReducedMotion();
   const [started, setStarted] = useState(false);
-  const [species, setSpecies] = useState<"panther" | "panda">("panther");
+  const species = "panda" as const;
   const [progress, setProgress] = useState(0);
   const [mapOpen, setMapOpen] = useState(false);
   const [roamUi, setRoamUi] = useState(false);
@@ -144,16 +144,10 @@ export default function Home() {
           <div className="fixed left-3 top-3 z-20 flex flex-wrap items-center gap-2 text-xs">
             <span className="mono rounded-full border border-neon/40 bg-ink/75 px-3 py-1.5 backdrop-blur">Stage {String(stage + 1).padStart(2, "0")}/{String(N).padStart(2, "0")}</span>
             <span className="mono rounded-full border border-white/20 bg-ink/75 px-3 py-1.5 backdrop-blur">{dist} m</span>
-            <span className="rounded-full border border-white/20 bg-ink/75 px-3 py-1.5 font-semibold backdrop-blur">Zebro the {species}</span>
+            <span className="rounded-full border border-white/20 bg-ink/75 px-3 py-1.5 font-semibold backdrop-blur">Zebro</span>
           </div>
           <div className="fixed right-3 top-3 z-20 flex flex-wrap justify-end gap-2">
             <button className="btn btn-ghost !min-h-[36px] !bg-ink/75 !px-3 text-xs backdrop-blur" onClick={() => setMapOpen(true)}>Trail map</button>
-            <button
-              className="btn btn-ghost !min-h-[36px] !bg-ink/75 !px-3 text-xs capitalize backdrop-blur"
-              onClick={() => setSpecies((v) => (v === "panther" ? "panda" : "panther"))}
-            >
-              Switch to {species === "panther" ? "panda" : "panther"}
-            </button>
             <Link href={user ? "/dashboard" : "/login"} className="btn btn-ghost !min-h-[36px] !bg-ink/75 !px-3 text-xs backdrop-blur">
               {user ? "My pet" : "Log in"}
             </Link>

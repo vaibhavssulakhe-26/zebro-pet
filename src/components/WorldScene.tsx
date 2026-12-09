@@ -20,7 +20,7 @@ import Terrain from "./world/Terrain";
 import { DriftingLeaves, FireflyCloud, ForestTrees, Understory } from "./world/Vegetation";
 
 interface Props {
-  species: "panda" | "panther";
+  species: "panda";
   look: Look;
   mood: Mood;
   stage: 1 | 2 | 3;
@@ -166,7 +166,7 @@ function World(props: Props & { quality: "high" | "low"; calm: boolean }) {
         onClick={props.onPet}
         getGroundY={walkY}
       />
-      <ContactShadow pos={petPosRef} size={species === "panda" ? 2.2 : 2.6} night={p.night} />
+      <ContactShadow pos={petPosRef} size={2.2} night={p.night} />
 
       <Brain
         state={state}

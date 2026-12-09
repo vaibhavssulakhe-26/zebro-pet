@@ -19,10 +19,9 @@ type Rec = {
 
 const VOICES = {
   panda: { pitch: 1.55, rate: 1.1, hints: ["samantha", "zira", "female", "google us english", "karen", "aria"] },
-  panther: { pitch: 0.55, rate: 0.9, hints: ["daniel", "david", "male", "google uk english male", "alex", "guy"] },
 };
 
-function pickVoice(species: "panda" | "panther") {
+function pickVoice(species: "panda") {
   const voices = window.speechSynthesis.getVoices().filter((v) => v.lang.startsWith("en"));
   for (const h of VOICES[species].hints) {
     const hit = voices.find((v) => v.name.toLowerCase().includes(h));
@@ -31,7 +30,7 @@ function pickVoice(species: "panda" | "panther") {
   return voices[0] ?? null;
 }
 
-export function usePetVoice(species: "panda" | "panther" | null, onHeard: (text: string) => void) {
+export function usePetVoice(species: "panda" | null, onHeard: (text: string) => void) {
   const [sttOk, setSttOk] = useState(false);
   const [ttsOk, setTtsOk] = useState(false);
   const [listening, setListening] = useState(false);
