@@ -4,6 +4,7 @@ import { RoundedBox, Sparkles } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import { DEFAULT_LOOK, Look, bodyHex, eyeHex } from "@/lib/customize";
 import type { Mood } from "@/lib/types";
 
 export interface RobotSignal {
@@ -16,6 +17,7 @@ interface Props {
   stage: 1 | 2 | 3;
   signal?: RobotSignal | null;
   calm?: boolean; // reduced-motion
+  look?: Look;
 }
 
 // How each mood shapes the face. mouth: -1 smile ... +1 frown.
@@ -29,9 +31,9 @@ const FACE: Record<Mood, { open: number; tilt: number; mouth: number; glow: numb
 };
 
 const STAGE_LOOK = {
-  1: { scale: 0.88, accent: "#22D3EE", body: "#1a2347" },
-  2: { scale: 1.0, accent: "#7C3AED", body: "#1e2150" },
-  3: { scale: 1.14, accent: "#F472B6", body: "#241a4a" },
+  1: { scale: 0.88, accent: "#22D3EE" },
+  2: { scale: 1.0, accent: "#7C3AED" },
+  3: { scale: 1.14, accent: "#F472B6" },
 } as const;
 
 const EYE_X = 0.33;
@@ -39,7 +41,7 @@ const EYE_Y = 0.12;
 const EYE_H = 0.26;
 const ANIM_LENGTH = 1.6;
 
-export default function Robot({ mood, stage, signal, calm = false }: Props) {
+export default function Robot({ mood, stage, signal, calm = false, look = DEFAULT_LOOK }: Props) {
   const root = useRef<THREE.Group>(null);
   const head = useRef<THREE.Group>(null);
   const armL = useRef<THREE.Group>(null);
@@ -58,6 +60,10 @@ export default function Robot({ mood, stage, signal, calm = false }: Props) {
   const face = useRef(FACE[mood]);
   const [burst, setBurst] = useState(false);
 
+  const stageLook = STAGE_LOOK[stage];
+  const body = bodyHex(look.bodyColor);
+  const eye = eyeHex(look.eyeColor);
+
   const eyeMat = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
@@ -69,9 +75,12 @@ export default function Robot({ mood, stage, signal, calm = false }: Props) {
     [],
   );
   useEffect(() => () => eyeMat.dispose(), [eyeMat]);
+  useEffect(() => {
+    eyeMat.color.set(eye);
+    eyeMat.emissive.set(eye);
+  }, [eyeMat, eye]);
 
   face.current = FACE[mood];
-  const look = STAGE_LOOK[stage];
 
   useEffect(() => {
     const onMove = (e: PointerEvent) => {
@@ -196,8 +205,8 @@ export default function Robot({ mood, stage, signal, calm = false }: Props) {
     }
   });
 
-  const accent = look.accent;
-  const s = look.scale;
+  const accent = stageLook.accent;
+  const s = stageLook.scale;
   const sparkling = mood === "ecstatic" || burst;
 
   return (
@@ -207,7 +216,7 @@ export default function Robot({ mood, stage, signal, calm = false }: Props) {
         <RoundedBox args={[1.05, 0.95, 0.8]} radius={0.18} smoothness={4} position={[0, -0.95, 0]}>
           <meshStandardMaterial
             ref={bodyMat}
-            color={look.body}
+            color={body}
             metalness={0.55}
             roughness={0.35}
             emissive={accent}
@@ -225,6 +234,17 @@ export default function Robot({ mood, stage, signal, calm = false }: Props) {
             <meshStandardMaterial color={accent} emissive={accent} emissiveIntensity={1.6} toneMapped={false} />
           </mesh>
         )}
+        {look.accessory === "scarf" && (
+          <group position={[0, -0.46, 0]}>
+            <mesh rotation={[Math.PI / 2, 0, 0]} scale={[1.2, 1, 1]}>
+              <torusGeometry args={[0.5, 0.11, 10, 32]} />
+              <meshStandardMaterial color="#f97316" roughness={0.8} />
+            </mesh>
+            <RoundedBox args={[0.2, 0.55, 0.06]} radius={0.03} position={[0.28, -0.3, 0.55]} rotation={[0, 0, 0.12]}>
+              <meshStandardMaterial color="#f97316" roughness={0.8} />
+            </RoundedBox>
+          </group>
+        )}
         {/* feet */}
         {[-0.28, 0.28].map((x) => (
           <RoundedBox key={x} args={[0.34, 0.2, 0.5]} radius={0.07} position={[x, -1.5, 0.05]}>
@@ -239,7 +259,7 @@ export default function Robot({ mood, stage, signal, calm = false }: Props) {
           <group key={x} ref={ref} position={[x, -0.6, 0]}>
             <mesh position={[x > 0 ? 0.08 : -0.08, -0.32, 0]}>
               <capsuleGeometry args={[0.1, 0.42, 4, 10]} />
-              <meshStandardMaterial color={look.body} metalness={0.55} roughness={0.35} />
+              <meshStandardMaterial color={body} metalness={0.55} roughness={0.35} />
             </mesh>
             <mesh position={[x > 0 ? 0.1 : -0.1, -0.66, 0]}>
               <sphereGeometry args={[0.12, 14, 14]} />
@@ -256,7 +276,7 @@ export default function Robot({ mood, stage, signal, calm = false }: Props) {
         {/* head */}
         <group ref={head} position={[0, 0.2, 0]}>
           <RoundedBox args={[1.6, 1.2, 1.1]} radius={0.28} smoothness={5}>
-            <meshStandardMaterial color={look.body} metalness={0.55} roughness={0.3} />
+            <meshStandardMaterial color={body} metalness={0.55} roughness={0.3} />
           </RoundedBox>
           {/* screen */}
           <RoundedBox args={[1.3, 0.9, 0.06]} radius={0.12} smoothness={3} position={[0, 0, 0.55]}>
@@ -279,10 +299,10 @@ export default function Robot({ mood, stage, signal, calm = false }: Props) {
             ))}
             <mesh ref={mouth} position={[0, -0.2, 0]}>
               <torusGeometry args={[0.15, 0.025, 8, 28, Math.PI]} />
-              <meshStandardMaterial color="#22D3EE" emissive="#22D3EE" emissiveIntensity={1.4} toneMapped={false} side={THREE.DoubleSide} />
+              <meshStandardMaterial color={eye} emissive={eye} emissiveIntensity={1.4} toneMapped={false} side={THREE.DoubleSide} />
             </mesh>
           </group>
-          <pointLight ref={faceLight} position={[0, 0, 1.6]} color="#22D3EE" distance={4} intensity={2} />
+          <pointLight ref={faceLight} position={[0, 0, 1.6]} color={eye} distance={4} intensity={2} />
 
           {/* side panels (stage 2+) */}
           {stage >= 2 &&
@@ -292,6 +312,54 @@ export default function Robot({ mood, stage, signal, calm = false }: Props) {
                 <meshStandardMaterial color={accent} emissive={accent} emissiveIntensity={0.9} metalness={0.4} roughness={0.3} toneMapped={false} />
               </mesh>
             ))}
+
+          {look.accessory === "goggles" && (
+            <group position={[0, 0.5, 0]}>
+              <RoundedBox args={[1.66, 0.14, 1.16]} radius={0.05}>
+                <meshStandardMaterial color="#3f3f46" roughness={0.7} />
+              </RoundedBox>
+              {[-0.32, 0.32].map((x) => (
+                <group key={x} position={[x, 0.02, 0.6]} rotation={[Math.PI / 2, 0, 0]}>
+                  <mesh>
+                    <cylinderGeometry args={[0.17, 0.17, 0.1, 20]} />
+                    <meshStandardMaterial color="#71717a" metalness={0.8} roughness={0.3} />
+                  </mesh>
+                  <mesh position={[0, 0.06, 0]}>
+                    <cylinderGeometry args={[0.12, 0.12, 0.03, 20]} />
+                    <meshStandardMaterial color={eye} emissive={eye} emissiveIntensity={0.9} transparent opacity={0.8} toneMapped={false} />
+                  </mesh>
+                </group>
+              ))}
+            </group>
+          )}
+          {look.accessory === "headphones" && (
+            <group>
+              <mesh scale={[1, 0.78, 1]}>
+                <torusGeometry args={[0.9, 0.06, 10, 36, Math.PI]} />
+                <meshStandardMaterial color="#27272a" metalness={0.6} roughness={0.4} />
+              </mesh>
+              {[-0.94, 0.94].map((x) => (
+                <mesh key={x} position={[x, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
+                  <cylinderGeometry args={[0.3, 0.3, 0.22, 24]} />
+                  <meshStandardMaterial color="#27272a" metalness={0.5} roughness={0.4} emissive={eye} emissiveIntensity={0.25} />
+                </mesh>
+              ))}
+            </group>
+          )}
+          {look.accessory === "antenna" && (
+            <group position={[0.5, 0.6, 0]}>
+              {[0, 1, 2, 3, 4].map((i) => (
+                <mesh key={i} position={[0, 0.07 + i * 0.1, 0]} rotation={[Math.PI / 2, 0, 0]}>
+                  <torusGeometry args={[0.07, 0.018, 6, 16]} />
+                  <meshStandardMaterial color="#a1a1aa" metalness={0.8} roughness={0.3} />
+                </mesh>
+              ))}
+              <mesh position={[0, 0.66, 0]}>
+                <octahedronGeometry args={[0.11]} />
+                <meshStandardMaterial color={eye} emissive={eye} emissiveIntensity={2} toneMapped={false} />
+              </mesh>
+            </group>
+          )}
 
           {/* antenna */}
           {(stage === 3 ? [-0.38, 0.38] : [0]).map((x) => (

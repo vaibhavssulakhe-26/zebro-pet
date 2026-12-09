@@ -4,6 +4,7 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useReducedMotion } from "framer-motion";
+import type { Look } from "@/lib/customize";
 import Robot from "./Robot";
 import SceneShell from "./SceneShell";
 
@@ -29,7 +30,7 @@ const CRACKS = [
   { at: 0.85, pos: [-0.05, 0.6, 0.45], rot: -0.3, len: 0.3 },
 ] as const;
 
-function Egg({ phase, calm }: { phase: HatchPhase; calm: boolean }) {
+function Egg({ phase, calm, look }: { phase: HatchPhase; calm: boolean; look?: Look }) {
   const group = useRef<THREE.Group>(null);
   const top = useRef<THREE.Group>(null);
   const bottom = useRef<THREE.Group>(null);
@@ -141,7 +142,7 @@ function Egg({ phase, calm }: { phase: HatchPhase; calm: boolean }) {
       </group>
       <pointLight ref={flash} position={[0, 0.2, 1.5]} color="#a5f3fc" intensity={0} distance={8} />
       <group ref={robotWrap} position={[0, 0.5, 0]} scale={0.0001}>
-        <Robot mood="happy" stage={1} calm={calm} />
+        <Robot mood="happy" stage={1} calm={calm} look={look} />
       </group>
     </>
   );
@@ -158,12 +159,12 @@ function EggFallback({ phase }: { phase: HatchPhase }) {
   );
 }
 
-export default function HatchScene({ phase }: { phase: HatchPhase }) {
+export default function HatchScene({ phase, look }: { phase: HatchPhase; look?: Look }) {
   const calm = !!useReducedMotion();
   return (
     <div className="relative h-full w-full">
       <SceneShell cameraZ={7.6} fallback={<EggFallback phase={phase} />}>
-        <Egg phase={phase} calm={calm} />
+        <Egg phase={phase} calm={calm} look={look} />
       </SceneShell>
     </div>
   );
