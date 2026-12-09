@@ -11,7 +11,7 @@ import type { RobotSignal } from "@/components/Robot";
 import { SceneLoader } from "@/components/SceneShell";
 import SenseControls from "@/components/SenseControls";
 import StatBar from "@/components/StatBar";
-import type { Look } from "@/lib/customize";
+import { glowLevel, Look } from "@/lib/customize";
 import { api } from "@/lib/api-client";
 import type { ActionResponse, Pet } from "@/lib/types";
 
@@ -165,7 +165,7 @@ function Dashboard() {
             </span>
           </div>
           <div className="relative h-[330px] sm:h-[420px]">
-            <PetScene mood={pet.mood} stage={pet.stage} signal={signal} look={draft ?? pet} />
+            <PetScene mood={pet.mood} stage={pet.stage} signal={signal} look={draft ?? pet} glow={glowLevel(pet.hunger, pet.energy, pet.happiness)} />
           </div>
           <AnimatePresence>
             {toast && (

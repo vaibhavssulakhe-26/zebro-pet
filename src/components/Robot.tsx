@@ -18,6 +18,7 @@ interface Props {
   signal?: RobotSignal | null;
   calm?: boolean; // reduced-motion
   look?: Look;
+  glow?: number; // 0..1 brightness of the pet's own light
 }
 
 // How each mood shapes the face. mouth: -1 smile ... +1 frown.
@@ -41,7 +42,7 @@ const EYE_Y = 0.12;
 const EYE_H = 0.26;
 const ANIM_LENGTH = 1.6;
 
-export default function Robot({ mood, stage, signal, calm = false, look = DEFAULT_LOOK }: Props) {
+export default function Robot({ mood, stage, signal, calm = false, look = DEFAULT_LOOK, glow = 1 }: Props) {
   const root = useRef<THREE.Group>(null);
   const head = useRef<THREE.Group>(null);
   const armL = useRef<THREE.Group>(null);
@@ -52,6 +53,10 @@ export default function Robot({ mood, stage, signal, calm = false, look = DEFAUL
   const halo = useRef<THREE.Mesh>(null);
   const orb = useRef<THREE.Mesh>(null);
   const faceLight = useRef<THREE.PointLight>(null);
+  const aura = useRef<THREE.PointLight>(null);
+  const ring = useRef<THREE.MeshBasicMaterial>(null);
+  const glowTarget = useRef(glow);
+  const lightLevel = useRef(glow);
   const bodyMat = useRef<THREE.MeshStandardMaterial>(null);
 
   const pointer = useRef({ x: 0, y: 0 });
@@ -81,6 +86,7 @@ export default function Robot({ mood, stage, signal, calm = false, look = DEFAUL
   }, [eyeMat, eye]);
 
   face.current = FACE[mood];
+  glowTarget.current = glow;
 
   useEffect(() => {
     const onMove = (e: PointerEvent) => {
@@ -113,6 +119,7 @@ export default function Robot({ mood, stage, signal, calm = false, look = DEFAUL
     c.mouth = D(c.mouth, f.mouth, 6, dt);
     c.glow = D(c.glow, f.glow, 4, dt);
     c.light = D(c.light, f.light, 4, dt);
+    lightLevel.current = D(lightLevel.current, glowTarget.current, 2, dt);
 
     // one-shot action animation, p goes 0..1
     let p = -1;
@@ -183,12 +190,15 @@ export default function Robot({ mood, stage, signal, calm = false, look = DEFAUL
         lid.current.rotation.z = side * c.tilt;
       }
     }
-    eyeMat.emissiveIntensity = c.glow;
+    eyeMat.emissiveIntensity = c.glow * (0.35 + 0.65 * lightLevel.current);
     if (mouth.current) {
       mouth.current.scale.y = c.mouth + mouthExtra;
       mouth.current.position.y = -0.2 + (c.mouth > 0 ? -0.03 : 0.02);
     }
-    if (faceLight.current) faceLight.current.intensity = c.light * 2.2;
+    const lit = c.light * lightLevel.current;
+    if (faceLight.current) faceLight.current.intensity = lit * 7;
+    if (aura.current) aura.current.intensity = lit * 5;
+    if (ring.current) ring.current.opacity = 0.06 + 0.3 * lightLevel.current;
     if (bodyMat.current) bodyMat.current.emissiveIntensity = 0.08 + (type === "charge" && p >= 0 ? wave * 0.8 : 0);
 
     if (armL.current && armR.current) {
@@ -302,7 +312,7 @@ export default function Robot({ mood, stage, signal, calm = false, look = DEFAUL
               <meshStandardMaterial color={eye} emissive={eye} emissiveIntensity={1.4} toneMapped={false} side={THREE.DoubleSide} />
             </mesh>
           </group>
-          <pointLight ref={faceLight} position={[0, 0, 1.6]} color={eye} distance={4} intensity={2} />
+          <pointLight ref={faceLight} position={[0, 0, 1.6]} color={eye} distance={7} intensity={2} />
 
           {/* side panels (stage 2+) */}
           {stage >= 2 &&
@@ -383,10 +393,13 @@ export default function Robot({ mood, stage, signal, calm = false, look = DEFAUL
         </group>
       </group>
 
+      {/* the pet is the main light of the scene */}
+      <pointLight ref={aura} position={[0, -0.2, 2.6]} color={eye} distance={11} intensity={4} />
+
       {/* ground glow */}
       <mesh position={[0, -1.62, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry args={[0.7, 1.15, 48]} />
-        <meshBasicMaterial color={accent} transparent opacity={mood === "tired" ? 0.12 : 0.3} />
+        <meshBasicMaterial ref={ring} color={eye} transparent opacity={0.3} />
       </mesh>
 
       {sparkling && !calm && (

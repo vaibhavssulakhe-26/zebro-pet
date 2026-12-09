@@ -162,7 +162,7 @@ function EggFallback({ phase }: { phase: HatchPhase }) {
 export default function HatchScene({ phase, look }: { phase: HatchPhase; look?: Look }) {
   const calm = !!useReducedMotion();
   return (
-    <div className="relative h-full w-full">
+    <div className="relative h-full w-full bg-[radial-gradient(ellipse_at_50%_70%,#0d1330_0%,#04060f_75%)]">
       <SceneShell cameraZ={7.6} fallback={<EggFallback phase={phase} />}>
         <Egg phase={phase} calm={calm} look={look} />
       </SceneShell>

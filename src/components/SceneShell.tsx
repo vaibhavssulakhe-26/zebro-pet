@@ -13,6 +13,8 @@ function webglAvailable() {
   }
 }
 
+const NIGHT = { ambient: 0.07, rim: 0.55 };
+
 export function SceneLoader({ label = "Booting 3D scene" }: { label?: string }) {
   return (
     <div className="absolute inset-0 grid place-items-center" role="status" aria-live="polite">
@@ -69,9 +71,9 @@ export default function SceneShell({ children, fallback, cameraZ = 7.4 }: Props)
         }}
         style={{ touchAction: "pan-y" }}
       >
-        <ambientLight intensity={0.55} />
-        <directionalLight position={[3, 4, 5]} intensity={1.6} color="#e0f2fe" />
-        <directionalLight position={[-4, 1, -2]} intensity={0.9} color="#7C3AED" />
+        {/* night nursery: almost no ambient light, the pet's glow does the work */}
+        <ambientLight intensity={NIGHT.ambient} color="#6b74c9" />
+        <directionalLight position={[-4, 2, -2]} intensity={NIGHT.rim} color="#7C3AED" />
         {children}
         <EffectComposer multisampling={0}>
           <Bloom intensity={0.85} luminanceThreshold={0.55} luminanceSmoothing={0.2} mipmapBlur />
