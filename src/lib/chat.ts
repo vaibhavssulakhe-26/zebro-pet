@@ -1,6 +1,9 @@
 import OpenAI from "openai";
 import type { Mood } from "./pet-engine";
 
+const GROQ_BASE_URL = "https://api.groq.com/openai/v1";
+const CHAT_MODEL = "llama-3.3-70b-versatile";
+
 const FALLBACKS: Record<Mood, string[]> = {
   hungry: [
     "My tummy is making beep-boop noises. Any snacks around?",
@@ -59,12 +62,12 @@ export interface ChatTurn {
 }
 
 export async function petReply(ctx: ChatContext, history: ChatTurn[]) {
-  const key = process.env.OPENAI_API_KEY;
+  const key = process.env.GROQ_API_KEY;
   if (!key) return { reply: fallbackReply(ctx.mood), source: "fallback" as const };
   try {
-    const client = new OpenAI({ apiKey: key, timeout: 8000, maxRetries: 0 });
+    const client = new OpenAI({ apiKey: key, baseURL: GROQ_BASE_URL, timeout: 8000, maxRetries: 0 });
     const res = await client.chat.completions.create({
-      model: process.env.OPENAI_MODEL || "gpt-4o-mini",
+      model: CHAT_MODEL,
       max_tokens: 120,
       temperature: 0.9,
       messages: [{ role: "system", content: systemPrompt(ctx) }, ...history],
