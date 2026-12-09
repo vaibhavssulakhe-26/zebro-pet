@@ -37,7 +37,7 @@ Create it with `npm run seed` (see below). The same script adds a few rival pets
 - Next.js 16 (App Router) + TypeScript, Tailwind CSS 4, framer-motion
 - three.js, @react-three/fiber, @react-three/drei, @react-three/postprocessing (bloom only). The robot and egg are built in code, no model files
 - Firebase Auth (email/password) + Firestore, accessed only through API routes with `firebase-admin`
-- OpenAI chat completions, server side only
+- Groq (OpenAI-compatible API, `llama-3.3-70b-versatile`), called server side only
 
 ## Run locally
 
@@ -57,8 +57,7 @@ npm run dev                  # http://localhost:3000
 | `NEXT_PUBLIC_FIREBASE_PROJECT_ID` | browser | Firebase web config |
 | `NEXT_PUBLIC_FIREBASE_APP_ID` | browser | Firebase web config |
 | `FIREBASE_SERVICE_ACCOUNT` | server | base64 of the service account JSON (`base64 -w0 key.json`) |
-| `OPENAI_API_KEY` | server | AI chat (optional, falls back without it) |
-| `OPENAI_MODEL` | server | defaults to `gpt-4o-mini` |
+| `GROQ_API_KEY` | server | AI chat via Groq (optional, falls back to canned replies without it) |
 | `DECAY_SPEED` | server | multiplier for decay speed, handy for demos (try `30`) |
 
 ### Firebase setup
