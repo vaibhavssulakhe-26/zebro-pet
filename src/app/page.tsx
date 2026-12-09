@@ -9,9 +9,9 @@ import { SceneLoader } from "@/components/SceneShell";
 import { useAuth } from "@/lib/auth-context";
 import { DEFAULT_LOOK } from "@/lib/customize";
 import { useDaylight } from "@/lib/daylight";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
-const JungleScene = dynamic(() => import("@/components/JungleScene"), {
+const WorldScene = dynamic(() => import("@/components/WorldScene"), {
   ssr: false,
   loading: () => <SceneLoader />,
 });
@@ -35,7 +35,8 @@ export default function Home() {
   const { user } = useAuth();
   const daylight = useDaylight();
   const [species, setSpecies] = useState<"panther" | "panda">("panther");
-  const [wave, setWave] = useState<{ type: "pet" | "feed" | "charge" | "play"; id: number } | null>(null);
+  const [wave, setWave] = useState<{ name: "pet"; id: number } | null>(null);
+  const mouth = useRef(0);
   const cta = user ? "/dashboard" : "/signup";
   return (
     <>
@@ -43,18 +44,18 @@ export default function Home() {
       <main id="main">
         <section className="relative isolate min-h-[92dvh] overflow-hidden">
           <div className="absolute inset-x-0 bottom-0 h-[62%] md:inset-0 md:h-full" aria-label="Interactive 3D jungle with your robot pet">
-            <JungleScene
+            <WorldScene
               species={species}
               look={DEFAULT_LOOK}
               mood="happy"
               stage={2}
               glow={1}
               daylight={daylight}
-              signal={wave}
-              onPet={() => setWave({ type: "pet", id: Date.now() })}
-              onBowl={() => setWave({ type: "feed", id: Date.now() })}
-              onStation={() => setWave({ type: "charge", id: Date.now() })}
-              onBall={() => setWave({ type: "play", id: Date.now() })}
+              command={wave}
+              voice="idle"
+              mouth={mouth}
+              hero
+              onPet={() => setWave({ name: "pet", id: Date.now() })}
             />
           </div>
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-ink/80 via-ink/20 to-transparent md:bg-gradient-to-r md:from-ink/85 md:via-ink/30 md:to-transparent" />
@@ -87,7 +88,7 @@ export default function Home() {
                   {sp}
                 </button>
               ))}
-              <span className="mono ml-2 hidden text-xs text-slate-300 sm:inline">Tap the pet, the bowl, the charger or the ball</span>
+              <span className="mono ml-2 hidden text-xs text-slate-300 sm:inline">Tap the pet to say hi</span>
             </div>
           </div>
         </section>

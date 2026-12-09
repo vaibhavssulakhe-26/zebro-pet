@@ -16,8 +16,12 @@ How TomoGPTchi answers it:
 
 ## What's inside
 
+- **Real 3D pets.** The Panda and Panther are procedural 3D models built in Three.js (no model files): jointed legs driven by two-bone IK with a planted-foot gait, sit, sleep, jump, blinking, jaw movement, ear and tail motion, a rippling panther tail, and head/eye tracking of your cursor. They follow the official art's colors and details but are an approximation, not a pixel match.
+- **Walkable forest.** Displaced terrain, a winding 3D flagstone path with moss, grass, flowers, bushes and boulders, instanced trees, ferns, glowing mushrooms, drifting leaves, fireflies, fog and real shadows (desktop). Click the ground and the pet walks there (with a marker). Drag to orbit, wheel/pinch to zoom, arrows or Q/E to orbit, **Free-look** to fly the camera with WASD.
+- **Talk to it.** The mic button uses browser speech recognition (after you click it), sends the text to `/api/chat`, and the pet answers in its own voice (Panda higher and bubbly, Panther deeper) while its jaw moves. Spoken or typed commands run real actions: *come here, let's go for a walk, stop, follow me, sit down, jump, let's play, go to sleep*. A local parser handles clear phrases instantly; otherwise the model may attach one whitelisted `[[action:name]]` which the server validates before the browser acts on it.
 - **Two species, official art.** Pick a Panther or a Panda before hatching (`public/images/pet-panther.png`, `pet-panda.png`). If an image is missing, the app falls back to the procedural 3D robot. An optional `pet-<species>-sleepy.png` is used for blinks and when the pet is tired.
-- **Living jungle.** The dashboard is a procedural neon jungle garden (trees, ferns, glowing flowers, fireflies that follow your cursor, a pond, fog, pointer parallax). The pet art is a camera-facing sprite that breathes, blinks, dims and droops when hungry or tired, and sparkles when happy. It follows your device clock: bright by day, glowing at night (add `?tod=night` or `?tod=day` to the URL to force it).
+- **Pet art (2D).** The official art is still used for selection cards, hatch reveal, profile, leaderboard and as the no-WebGL fallback. Legacy robot pets (no species) keep the older jungle scene.
+- **Living jungle (older scene).** The jungle garden (trees, ferns, glowing flowers, fireflies that follow your cursor, a pond, fog, pointer parallax). The pet art is a camera-facing sprite that breathes, blinks, dims and droops when hungry or tired, and sparkles when happy. It follows your device clock: bright by day, glowing at night (add `?tod=night` or `?tod=day` to the URL to force it).
 - **Touch interaction.** Tap the pet for hearts (server cooldown), drag Food or Battery onto it, tap the bowl / charger / ball, tap flowers for a little XP (server-capped). Every action also has a normal HTML button.
 - **Explore mode (`/play`).** Walk the jungle with WASD / arrows or the touch joystick for 60 seconds. Collect fireflies and energy fruit, dodge glitch blobs. The server recomputes the score from counts, rejects runs that finish too fast or too slow, caps the reward, then adds happiness and XP.
 - **Sound.** Generated effects (no audio files), muted by default, toggle on the dashboard and `/play`.
@@ -109,7 +113,7 @@ Gameplay numbers live in `src/lib/pet-config.ts`: decay per hour, action effects
 | `POST /api/pet/hatch` | token | create the pet, one per user |
 | `POST /api/pet/action` | token | `feed`, `charge` or `play` |
 | `PATCH /api/pet/customize` | token | change body color, eye glow, accessory (validated against allowed lists) |
-| `POST /api/chat` | token | AI reply in the pet's mood |
+| `POST /api/chat` | token | AI reply in the pet's mood, plus an optional validated `action` (come, walk, stop, follow, sit, stand, jump, play, sleep, wave) |
 | `POST /api/pet/touch` | token | `pet` (cooldown) or `flower` (capped) |
 | `POST /api/play/start` | token | begin an explore run (needs some energy) |
 | `POST /api/play/finish` | token | submit counts; server validates, caps and rewards |
