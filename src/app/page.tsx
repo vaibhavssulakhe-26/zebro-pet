@@ -153,6 +153,24 @@ export default function Home() {
             </Link>
           </div>
 
+          {/* stage dots */}
+          <nav aria-label="Trail stages" className="fixed right-3 top-1/2 z-20 flex -translate-y-1/2 flex-col gap-2.5">
+            {STAGES.map((st, i) => (
+              <button
+                key={i}
+                onClick={() => toProgress(STOP_P[i])}
+                aria-label={`Go to stage ${i + 1}: ${st.title}`}
+                aria-current={i === stage ? "step" : undefined}
+                title={st.title}
+                className="group grid h-6 w-6 place-items-center"
+              >
+                <span
+                  className={`block rounded-full border transition-all ${i === stage ? "h-3.5 w-3.5 border-neon bg-neon shadow-[0_0_10px_#22d3ee]" : "h-2.5 w-2.5 border-white/60 bg-white/20 group-hover:bg-white/60"}`}
+                />
+              </button>
+            ))}
+          </nav>
+
           {/* stage signboard (HTML overlay) */}
           <AnimatePresence mode="wait">
             <motion.section

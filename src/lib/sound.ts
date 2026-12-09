@@ -225,7 +225,7 @@ function stopAmbient() {
 }
 
 /* ---------- effects ---------- */
-export type Sfx = "feed" | "charge" | "collect" | "hit" | "pet" | "level" | "step" | "voice";
+export type Sfx = "feed" | "charge" | "collect" | "hit" | "pet" | "level" | "step" | "voice" | "crack" | "hatch";
 
 export function sfx(name: Sfx) {
   if (muted || !ctx || !master) return;
@@ -249,6 +249,16 @@ export function sfx(name: Sfx) {
       break;
     case "level":
       [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.18, "triangle", 0.12, i * 0.1));
+      break;
+    case "crack":
+      burst(1800, 2, 0.05, 0.12);
+      tone(140, 70, 0.1, "square", 0.05);
+      break;
+    case "hatch":
+      // glassy shimmer, then a rising chime
+      [880, 1175, 1568, 2093].forEach((f, i) => tone(f, f * 1.01, 0.5, "sine", 0.07, i * 0.09));
+      tone(120, 60, 0.6, "sine", 0.1);
+      burst(5000, 1, 0.5, 0.05);
       break;
     case "step":
       burst(260 + Math.random() * 120, 0.8, 0.07, 0.1); // soft tick on stone

@@ -22,6 +22,10 @@ class Guard extends Component<{ fallback: ReactNode; children: ReactNode }, { ba
   static getDerivedStateFromError() {
     return { bad: true };
   }
+  componentDidCatch(e: unknown) {
+    console.warn("panda.glb failed to load, using the built-in panda", e);
+    window.dispatchEvent(new CustomEvent("zebro:model-failed"));
+  }
   render() {
     return this.state.bad ? this.props.fallback : this.props.children;
   }

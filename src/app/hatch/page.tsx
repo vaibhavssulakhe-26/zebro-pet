@@ -45,9 +45,15 @@ function HatchFlow() {
 
   useEffect(() => {
     if (phase !== "hatching") return;
-    sfx("charge");
-    const t = setTimeout(() => (setPhase("done"), sfx("level")), REVEAL_DELAY);
-    return () => clearTimeout(t);
+    // shaking: a few cracks that speed up, then the shimmer at the reveal
+    const cracks = [300, 800, 1300, 1700, 2000, 2250].map((ms) => setTimeout(() => sfx("crack"), ms));
+    const reveal = setTimeout(() => sfx("hatch"), 2400);
+    const t = setTimeout(() => setPhase("done"), REVEAL_DELAY);
+    return () => {
+      cracks.forEach(clearTimeout);
+      clearTimeout(reveal);
+      clearTimeout(t);
+    };
   }, [phase]);
 
   async function save(e: FormEvent) {
