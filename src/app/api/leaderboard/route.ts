@@ -2,10 +2,9 @@ import { NextResponse } from "next/server";
 import { Timestamp } from "firebase-admin/firestore";
 import { ConfigError, db } from "@/lib/firebase-admin";
 import { applyDecay, levelFromXp, stageFromLevel } from "@/lib/pet-engine";
-import { parseSpecies } from "@/lib/customize";
 import { LEADERBOARD_SIZE } from "@/lib/pet-config";
 
-// public on purpose: rank, pet name, species, owner username, happiness, level and cosmetic look
+// public on purpose: rank, pet name, owner username, stage, happiness and level (never email)
 export async function GET() {
   try {
     const snap = await db().collection("pets").limit(500).get();
@@ -22,13 +21,9 @@ export async function GET() {
       return {
         uid,
         petName: p.petName as string,
-        species: parseSpecies(p.species),
         stageName: stageFromLevel(level).name,
         happiness: Math.round(stats.happiness),
         level,
-        bodyColor: (p.bodyColor as string) ?? "midnight",
-        eyeColor: (p.eyeColor as string) ?? "cyan",
-        accessory: (p.accessory as string) ?? "none",
       };
     });
     rows.sort((a, b) => b.happiness - a.happiness || b.level - a.level);

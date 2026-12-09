@@ -1,16 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import PetArt from "@/components/PetArt";
-import PetBadge from "@/components/PetBadge";
+import { PetThumb, ViewHost } from "@/components/pet3d/ViewHost";
 import ProtectedPage from "@/components/ProtectedPage";
 import { api } from "@/lib/api-client";
 
 interface Profile {
   username: string;
   memberSince: number;
-  pet: { petName: string; level: number; stageName: string; personality: string; species: string | null; bodyColor: string; eyeColor: string; accessory: string } | null;
+  pet: { petName: string; level: number; stageName: string; personality: string; mood?: string } | null;
   totalActions: number;
+  history: { id: string; actionType: string; createdAt: number }[];
   achievements: { id: string; title: string; desc: string; unlocked: boolean }[];
 }
 
@@ -26,7 +26,7 @@ function ProfileView() {
   if (!p) return <p className="mono py-16 text-center text-sm text-slate-400">Loading profile...</p>;
 
   const stats = [
-    ["Pet", p.pet ? `${p.pet.petName}${p.pet.species ? ` the ${p.pet.species}` : ""}` : "Not hatched"],
+    ["Pet", p.pet ? `${p.pet.petName} the panda` : "Not hatched"],
     ["Level", p.pet ? `${p.pet.level} (${p.pet.stageName})` : "-"],
     ["Personality", p.pet?.personality ?? "-"],
     ["Care actions", String(p.totalActions)],
@@ -34,14 +34,13 @@ function ProfileView() {
   ];
 
   return (
+    <ViewHost>
     <div className="mx-auto max-w-2xl space-y-5">
       <div className="glass p-6">
         <p className="mono text-xs text-neon">PROFILE</p>
         <h1 className="text-3xl font-bold">{p.username}</h1>
         {p.pet && (
-          <div className="mt-3 flex items-center gap-4">
-            <PetArt species={p.pet.species} eyeColor={p.pet.eyeColor} className="h-28 w-28" fallback={<PetBadge {...p.pet} />} />
-          </div>
+          <PetThumb label={`${p.pet.petName} the panda, turning slowly`} className="mt-3 h-56 w-full sm:h-72" />
         )}
         <dl className="mt-5 grid grid-cols-2 gap-4">
           {stats.map(([k, v]) => (
@@ -51,6 +50,25 @@ function ProfileView() {
             </div>
           ))}
         </dl>
+      </div>
+      <div className="glass p-6">
+        <h2 className="mb-3 font-semibold">Personality and growth</h2>
+        <p className="text-sm text-slate-300">
+          {p.pet ? `${p.pet.petName} is a ${p.pet.personality} panda, currently a ${p.pet.stageName}. Baby Bot (levels 1-4) becomes Teen Bot at level 5 and Legendary Bot at level 10.` : "Hatch a pet to start its story."}
+        </p>
+        <h2 className="mb-2 mt-5 font-semibold">Care history</h2>
+        {p.history.length === 0 ? (
+          <p className="text-sm text-slate-400">No care yet.</p>
+        ) : (
+          <ul className="mono space-y-1 text-xs text-slate-300">
+            {p.history.map((h) => (
+              <li key={h.id} className="flex justify-between">
+                <span className="capitalize">{h.actionType}</span>
+                <span className="text-slate-500">{new Date(h.createdAt).toLocaleString(undefined, { dateStyle: "short", timeStyle: "short" })}</span>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
       <div className="glass p-6">
         <h2 className="mb-4 font-semibold">Achievements</h2>
@@ -68,6 +86,7 @@ function ProfileView() {
         </ul>
       </div>
     </div>
+    </ViewHost>
   );
 }
 

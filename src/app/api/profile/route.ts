@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/firebase-admin";
 import { handleError, HttpError, requireUid } from "@/lib/api-helpers";
-import { countActions, getDecayedPet, toView } from "@/lib/pet-store";
+import { countActions, getDecayedPet, recentActivities, toView } from "@/lib/pet-store";
 import { achievementsFor } from "@/lib/achievements";
 
 export async function GET(req: Request) {
@@ -12,6 +12,7 @@ export async function GET(req: Request) {
 
     const found = await getDecayedPet(uid);
     const counts = await countActions(uid);
+    const history = await recentActivities(uid, 12);
     const view = found ? toView(found.pet, found.now) : null;
 
     return NextResponse.json({
@@ -22,12 +23,9 @@ export async function GET(req: Request) {
         level: view.level,
         stageName: view.stageName,
         personality: view.personality,
-        species: view.species,
-        bodyColor: view.bodyColor,
-        eyeColor: view.eyeColor,
-        accessory: view.accessory,
       },
       totalActions: counts.total,
+      history,
       achievements: achievementsFor({
         ...counts,
         level: view?.level ?? 1,
