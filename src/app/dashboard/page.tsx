@@ -9,6 +9,12 @@ import ChatPanel from "@/components/ChatPanel";
 import PetArt from "@/components/PetArt";
 import ProtectedPage from "@/components/ProtectedPage";
 import type { JungleSignal } from "@/components/JungleScene";
+import PetOverlay from "@/components/PetOverlay";
+import type { WorldCommand } from "@/components/world/Brain";
+import type { CameraMode } from "@/components/world/CameraRig";
+import type { PetCommand } from "@/lib/pet-commands";
+import { usePetChat } from "@/lib/use-pet-chat";
+import { usePetVoice } from "@/lib/use-pet-voice";
 import { SceneLoader } from "@/components/SceneShell";
 import SenseControls from "@/components/SenseControls";
 import StatBar from "@/components/StatBar";
@@ -18,6 +24,11 @@ import { useDaylight } from "@/lib/daylight";
 import { sfx } from "@/lib/sound";
 import SoundToggle from "@/components/SoundToggle";
 import type { ActionResponse, Pet } from "@/lib/types";
+
+const WorldScene = dynamic(() => import("@/components/WorldScene"), {
+  ssr: false,
+  loading: () => <SceneLoader label="Growing the forest" />,
+});
 
 const JungleScene = dynamic(() => import("@/components/JungleScene"), {
   ssr: false,
@@ -60,6 +71,36 @@ function Dashboard() {
   const [evolved, setEvolved] = useState<string | null>(null);
   const lastStage = useRef<number | null>(null);
   const signalId = useRef(0);
+  const [command, setCommand] = useState<WorldCommand | null>(null);
+  const [cameraMode, setCameraMode] = useState<CameraMode>("follow");
+  const [status, setStatus] = useState("resting");
+  const [lastReply, setLastReply] = useState("");
+  const cmdId = useRef(0);
+  const voiceRef = useRef<ReturnType<typeof usePetVoice> | null>(null);
+  const sendRef = useRef<(t: string) => void>(() => {});
+
+  const runCommand = useCallback((name: WorldCommand["name"]) => {
+    setCommand({ name, id: ++cmdId.current });
+  }, []);
+
+  const chat = usePetChat({
+    onCommand: (c: PetCommand) => runCommand(c),
+    onReply: (t) => {
+      setLastReply(t);
+      voiceRef.current?.speak(t);
+    },
+  });
+  sendRef.current = chat.send;
+  const species = pet?.species === "panda" || pet?.species === "panther" ? pet.species : null;
+  const voice = usePetVoice(species, (text) => sendRef.current(text));
+  voiceRef.current = voice;
+  const voicePhase = voice.listening ? "listening" : chat.busy ? "thinking" : voice.speaking ? "speaking" : "idle";
+
+  useEffect(() => {
+    if (!lastReply) return;
+    const t = setTimeout(() => setLastReply(""), 9000);
+    return () => clearTimeout(t);
+  }, [lastReply]);
 
   useEffect(() => {
     if (!pet) return;
@@ -75,6 +116,8 @@ function Dashboard() {
 
   const fire = useCallback((type: JungleSignal["type"]) => {
     setSignal({ type, id: ++signalId.current });
+    const map: Record<string, WorldCommand["name"]> = { feed: "feed", charge: "charge", play: "playball", pet: "pet", levelup: "levelup", wake: "wave" };
+    setCommand({ name: map[type], id: ++cmdId.current });
   }, []);
 
   const refresh = useCallback(async () => {
@@ -222,21 +265,64 @@ function Dashboard() {
               {MOOD_LABEL[pet.mood]}
             </span>
           </div>
-          <div ref={sceneRef} className="relative h-[420px] sm:h-[560px]">
-            <JungleScene
-              species={pet.species}
-              look={draft ?? pet}
-              mood={pet.mood}
-              stage={pet.stage}
-              glow={glowLevel(pet.hunger, pet.energy, pet.happiness)}
-              daylight={daylight}
-              signal={signal}
-              onPet={() => touch("pet")}
-              onBowl={() => act("feed")}
-              onStation={() => act("charge")}
-              onBall={() => act("play")}
-              onFlower={() => touch("flower")}
-            />
+          <div ref={sceneRef} className="relative h-[480px] sm:h-[640px]">
+            {species ? (
+              <>
+                <WorldScene
+                  species={species}
+                  look={draft ?? pet}
+                  mood={pet.mood}
+                  stage={pet.stage}
+                  glow={glowLevel(pet.hunger, pet.energy, pet.happiness)}
+                  daylight={daylight}
+                  command={command}
+                  voice={voicePhase}
+                  mouth={voice.mouth}
+                  cameraMode={cameraMode}
+                  onPet={() => touch("pet")}
+                  onBowl={() => act("feed")}
+                  onStation={() => act("charge")}
+                  onBall={() => act("play")}
+                  onStatus={setStatus}
+                />
+                <PetOverlay
+                  petName={pet.petName}
+                  status={status}
+                  listening={voice.listening}
+                  speaking={voice.speaking}
+                  thinking={chat.busy}
+                  level={voice.level}
+                  voiceOn={voice.voiceOn}
+                  sttOk={voice.sttOk}
+                  voiceError={voice.error}
+                  cameraMode={cameraMode}
+                  lastReply={lastReply}
+                  onMic={() => (voice.listening ? voice.stop() : voice.start())}
+                  onVoiceToggle={() => {
+                    if (voice.voiceOn) voice.stopSpeaking();
+                    voice.setVoiceOn(!voice.voiceOn);
+                  }}
+                  onCamera={() => setCameraMode((m) => (m === "follow" ? "free" : "follow"))}
+                  onCommand={(c) => runCommand(c)}
+                  onSend={chat.send}
+                />
+              </>
+            ) : (
+              <JungleScene
+                species={pet.species}
+                look={draft ?? pet}
+                mood={pet.mood}
+                stage={pet.stage}
+                glow={glowLevel(pet.hunger, pet.energy, pet.happiness)}
+                daylight={daylight}
+                signal={signal}
+                onPet={() => touch("pet")}
+                onBowl={() => act("feed")}
+                onStation={() => act("charge")}
+                onBall={() => act("play")}
+                onFlower={() => touch("flower")}
+              />
+            )}
           </div>
           <AnimatePresence>
             {evolved && (
@@ -360,7 +446,7 @@ function Dashboard() {
           </dl>
         </div>
 
-        <ChatPanel petName={pet.petName} />
+        <ChatPanel petName={pet.petName} msgs={chat.msgs} busy={chat.busy} error={chat.error} onSend={chat.send} />
 
         <div className="glass p-5">
           <h2 className="mb-2 text-sm font-semibold">Recent activity</h2>

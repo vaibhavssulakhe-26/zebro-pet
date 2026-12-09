@@ -2,14 +2,14 @@
 
 import { useFrame, useThree } from "@react-three/fiber";
 import { useReducedMotion } from "framer-motion";
-import { Suspense, useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { EXPLORE } from "@/lib/pet-config";
-import { eyeHex, Look, speciesArt } from "@/lib/customize";
+import type { Look } from "@/lib/customize";
 import type { Mood } from "@/lib/types";
-import { useSpriteOk } from "@/lib/use-sprite";
 import PetArt from "./PetArt";
-import PetSprite from "./jungle/PetSprite";
+import Creature from "./creatures/Creature";
+import { createCreatureState } from "@/lib/creature-state";
 import { makePalette } from "./jungle/palette";
 import { Forest, Tufts } from "./jungle/World";
 import { seeded } from "./jungle/rand";
@@ -55,9 +55,6 @@ function spawnAway(v: THREE.Vector3, from: THREE.Vector3, minD: number) {
 function World(props: Props & { calm: boolean }) {
   const { runId, running, game, joy, species, look, mood, stage, glow, daylight, calm, onEvent } = props;
   const palette = useMemo(() => makePalette(daylight), [daylight]);
-  const art = speciesArt(species);
-  const spriteOk = useSpriteOk(species) === true;
-  const eye = eyeHex(look.eyeColor);
   const { camera } = useThree();
 
   const pos = useRef(new THREE.Vector3());
@@ -67,6 +64,9 @@ function World(props: Props & { calm: boolean }) {
   const invuln = useRef(0);
   const ended = useRef(false);
   const robotRef = useRef<THREE.Group>(null);
+  const cState = useRef(createCreatureState());
+  const heading = useRef(0);
+  const curSpeed = useRef(0);
 
   const flies = useRef(Array.from({ length: 10 }, () => ({ p: new THREE.Vector3(), a: new THREE.Vector3(), ph: rnd() * 6 }))).current;
   const fruits = useRef(Array.from({ length: 5 }, () => ({ p: new THREE.Vector3(), ph: rnd() * 6 }))).current;
@@ -162,6 +162,26 @@ function World(props: Props & { calm: boolean }) {
       }
     }
 
+    // drive the 3D pet: face the way it runs, legs follow the real speed
+    const cs = cState.current;
+    cs.pos.copy(pos.current);
+    if (running && !ended.current) {
+      const kk = keys.current;
+      const mx = (kk["d"] || kk["arrowright"] ? 1 : 0) - (kk["a"] || kk["arrowleft"] ? 1 : 0) + joy.current!.x;
+      const mz = (kk["s"] || kk["arrowdown"] ? 1 : 0) - (kk["w"] || kk["arrowup"] ? 1 : 0) + joy.current!.y;
+      const ml = Math.min(1, Math.hypot(mx, mz));
+      if (ml > 0.05) {
+        const want = Math.atan2(mx, mz);
+        heading.current += Math.atan2(Math.sin(want - heading.current), Math.cos(want - heading.current)) * Math.min(1, dt * 10);
+      }
+      curSpeed.current = THREE.MathUtils.damp(curSpeed.current, ml * SPEED * (stun.current > 0 ? 0.35 : 1), 8, dt);
+    } else curSpeed.current = THREE.MathUtils.damp(curSpeed.current, 0, 8, dt);
+    cs.heading = heading.current;
+    cs.speed = Math.min(curSpeed.current, 4.2); // the stride tops out here, so very fast runs slide a little
+    cs.mood = mood;
+    cs.glow = glow;
+    cs.look = null;
+
     // meshes
     flies.forEach((f, i) => {
       const m = flyMesh.current[i];
@@ -191,7 +211,6 @@ function World(props: Props & { calm: boolean }) {
     camera.lookAt(pos.current.x, 1.7, pos.current.z);
   });
 
-  const posRef = pos;
   return (
     <>
       <color attach="background" args={[palette.sky]} />
@@ -226,10 +245,8 @@ function World(props: Props & { calm: boolean }) {
         </mesh>
       ))}
 
-      {spriteOk && art ? (
-        <Suspense fallback={null}>
-          <PetSprite art={art} eye={eye} mood={mood} glow={glow} daylight={daylight} calm={calm} height={3.1} controlled={{ pos: posRef, facing }} />
-        </Suspense>
+      {species === "panda" || species === "panther" ? (
+        <Creature species={species} state={cState} night={palette.night} calm={calm} />
       ) : (
         <group ref={robotRef}>
           <Robot mood={mood} stage={stage} look={look} calm={calm} glow={glow} />

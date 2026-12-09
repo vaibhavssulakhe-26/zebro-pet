@@ -1,86 +1,41 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
-import { api } from "@/lib/api-client";
+import { FormEvent, useEffect, useRef, useState } from "react";
+import type { ChatMsg } from "@/lib/use-pet-chat";
 
-interface Msg {
-  role: "user" | "assistant";
-  content: string;
+interface Props {
+  petName: string;
+  msgs: ChatMsg[];
+  busy: boolean;
+  error: string;
+  onSend: (text: string) => void;
 }
 
-export default function ChatPanel({ petName }: { petName: string }) {
-  const [msgs, setMsgs] = useState<Msg[]>([]);
+export default function ChatPanel({ petName, msgs, busy, error, onSend }: Props) {
   const [text, setText] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
   const endRef = useRef<HTMLDivElement>(null);
-  const [listening, setListening] = useState(false);
-  const [canListen, setCanListen] = useState(false);
-  const spokenReply = useRef(false);
-
-  useEffect(() => {
-    const w = window as unknown as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown };
-    setCanListen(!!(w.SpeechRecognition || w.webkitSpeechRecognition));
-  }, []);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "nearest" });
   }, [msgs, busy]);
 
-  const submit = useCallback(
-    async (message: string) => {
-    if (!message || busy) return;
-    setText("");
-    setError("");
-    const history = msgs;
-    setMsgs([...history, { role: "user", content: message }]);
-    setBusy(true);
-    try {
-      const r = await api<{ reply: string }>("/api/chat", { method: "POST", json: { message, history } });
-      setMsgs((m) => [...m, { role: "assistant", content: r.reply }]);
-      if (spokenReply.current && "speechSynthesis" in window) {
-        spokenReply.current = false;
-        window.speechSynthesis.speak(new SpeechSynthesisUtterance(r.reply));
-      }
-    } catch (err) {
-      setError((err as Error).message);
-    } finally {
-      setBusy(false);
-    }
-    },
-    [busy, msgs],
-  );
-
-  function send(e: FormEvent) {
+  function submit(e: FormEvent) {
     e.preventDefault();
-    void submit(text.trim());
-  }
-
-  // speech-to-text happens in the browser; only the recognized text is sent to the API
-  function listen() {
-    const w = window as unknown as { SpeechRecognition?: new () => any; webkitSpeechRecognition?: new () => any };
-    const Rec = w.SpeechRecognition ?? w.webkitSpeechRecognition;
-    if (!Rec) return;
-    const rec = new Rec();
-    rec.lang = "en-US";
-    rec.onresult = (ev: any) => {
-      spokenReply.current = true;
-      void submit(String(ev.results[0][0].transcript).trim());
-    };
-    rec.onend = () => setListening(false);
-    rec.onerror = () => {
-      setListening(false);
-      setError("Couldn't hear that. Type your message instead.");
-    };
-    setListening(true);
-    rec.start();
+    const t = text.trim();
+    if (!t || busy) return;
+    setText("");
+    onSend(t);
   }
 
   return (
     <section className="glass flex h-[420px] flex-col p-4" aria-label={`Chat with ${petName}`}>
       <h2 className="mb-3 font-semibold">Your pet wants to talk!</h2>
       <div className="flex-1 space-y-2 overflow-y-auto pr-1" aria-live="polite">
-        {msgs.length === 0 && <p className="text-sm text-slate-400">Say hi. {petName} has feelings about how the day is going.</p>}
+        {msgs.length === 0 && (
+          <p className="text-sm text-slate-400">
+            Say hi, or give a command: &quot;come here&quot;, &quot;let&apos;s go for a walk&quot;, &quot;sit down&quot;, &quot;jump&quot;.
+          </p>
+        )}
         {msgs.map((m, i) => (
           <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
             <p
@@ -92,17 +47,21 @@ export default function ChatPanel({ petName }: { petName: string }) {
             </p>
           </div>
         ))}
-        {busy && <p className="mono text-xs text-slate-400">{petName} is thinking...</p>}
+        {busy && (
+          <p className="mono flex items-center gap-1 text-xs text-slate-400" aria-label={`${petName} is thinking`}>
+            <span className="inline-flex gap-1">
+              {[0, 1, 2].map((i) => (
+                <span key={i} className="h-1.5 w-1.5 animate-bounce rounded-full bg-neon motion-reduce:animate-none" style={{ animationDelay: `${i * 0.15}s` }} />
+              ))}
+            </span>
+            {petName} is thinking
+          </p>
+        )}
         <div ref={endRef} />
       </div>
       {error && <p role="alert" className="mt-2 text-xs text-rose-300">{error}</p>}
-      <form onSubmit={send} className="mt-3 flex gap-2">
+      <form onSubmit={submit} className="mt-3 flex gap-2">
         <input className="field" value={text} onChange={(e) => setText(e.target.value)} maxLength={280} placeholder="Type a message" aria-label="Message" />
-        {canListen && (
-          <button type="button" className="btn btn-ghost !px-3" onClick={listen} disabled={busy || listening} aria-label="Speak to your pet">
-            {listening ? "Listening..." : "Speak"}
-          </button>
-        )}
         <button className="btn btn-primary !px-4" disabled={busy || !text.trim()}>Send</button>
       </form>
     </section>
