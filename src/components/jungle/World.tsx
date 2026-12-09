@@ -336,3 +336,67 @@ export function Ball({ onClick, refObj }: { onClick?: () => void; refObj: React.
   );
 }
 
+
+/* ---------- a big instanced forest for the explore map ---------- */
+export function Forest({ p, count = 90, inner = 20, outer = 42 }: { p: Palette; count?: number; inner?: number; outer?: number }) {
+  const trunks = useRef<THREE.InstancedMesh>(null);
+  const crowns = useRef<THREE.InstancedMesh>(null);
+  useLayoutEffect(() => {
+    const r = seeded(321);
+    for (let i = 0; i < count; i++) {
+      const ang = r() * Math.PI * 2;
+      const rad = inner + r() * (outer - inner);
+      const x = Math.cos(ang) * rad;
+      const z = Math.sin(ang) * rad;
+      const h = 5 + r() * 5;
+      const s = 0.8 + r() * 0.8;
+      tmp.position.set(x, h / 2, z);
+      tmp.rotation.set(0, 0, 0);
+      tmp.scale.set(s, h, s);
+      tmp.updateMatrix();
+      trunks.current?.setMatrixAt(i, tmp.matrix);
+      tmp.position.set(x, h + 0.4, z);
+      tmp.scale.set(2.2 * s, 1.5 * s, 2.2 * s);
+      tmp.updateMatrix();
+      crowns.current?.setMatrixAt(i, tmp.matrix);
+    }
+    if (trunks.current) trunks.current.instanceMatrix.needsUpdate = true;
+    if (crowns.current) crowns.current.instanceMatrix.needsUpdate = true;
+  }, [count, inner, outer]);
+  return (
+    <>
+      <instancedMesh ref={trunks} args={[undefined, undefined, count]} frustumCulled={false}>
+        <cylinderGeometry args={[0.28, 0.42, 1, 7]} />
+        <meshStandardMaterial color={p.trunk} roughness={1} />
+      </instancedMesh>
+      <instancedMesh ref={crowns} args={[undefined, undefined, count]} frustumCulled={false}>
+        <icosahedronGeometry args={[1, 1]} />
+        <meshStandardMaterial color={p.leaf} emissive={p.leafGlow} emissiveIntensity={0.3 * p.night} flatShading />
+      </instancedMesh>
+    </>
+  );
+}
+
+/* ---------- scattered grass tufts so movement reads on the open map ---------- */
+export function Tufts({ p, count = 260, radius = 26 }: { p: Palette; count?: number; radius?: number }) {
+  const ref = useRef<THREE.InstancedMesh>(null);
+  useLayoutEffect(() => {
+    const r = seeded(77);
+    for (let i = 0; i < count; i++) {
+      const a = r() * Math.PI * 2;
+      const d = Math.sqrt(r()) * radius;
+      tmp.position.set(Math.cos(a) * d, 0.25, Math.sin(a) * d);
+      tmp.rotation.set((r() - 0.5) * 0.5, r() * 6, (r() - 0.5) * 0.5);
+      tmp.scale.set(0.1, 0.5 + r() * 0.5, 0.1);
+      tmp.updateMatrix();
+      ref.current?.setMatrixAt(i, tmp.matrix);
+    }
+    if (ref.current) ref.current.instanceMatrix.needsUpdate = true;
+  }, [count, radius]);
+  return (
+    <instancedMesh ref={ref} args={[undefined, undefined, count]} frustumCulled={false}>
+      <coneGeometry args={[1, 1, 4]} />
+      <meshStandardMaterial color={p.leaf} emissive={p.leafGlow} emissiveIntensity={0.8 * p.night + 0.05} flatShading />
+    </instancedMesh>
+  );
+}

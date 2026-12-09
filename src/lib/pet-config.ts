@@ -45,3 +45,19 @@ export const NAME_MAX = 16;
 // Tap interactions
 export const PET_TOUCH = { cooldownMs: 15_000, happiness: 3, xp: 1 };
 export const FORAGE = { xp: 1, perWindow: 8, windowMs: 10 * 60_000 };
+
+// Explore mode (the /play minigame). Scores are recomputed on the server from
+// counts and capped, so a tampered client can't farm XP.
+export const EXPLORE = {
+  durationSec: 60,
+  minElapsedSec: 50, // finishing sooner than this is rejected
+  maxElapsedSec: 180,
+  points: { firefly: 1, fruit: 3, hit: -2 },
+  maxFireflies: 40,
+  maxFruits: 20,
+  maxScore: 80,
+  happinessCap: 25,
+  xpCap: 30,
+  energyCost: 10,
+  minEnergy: 15,
+};

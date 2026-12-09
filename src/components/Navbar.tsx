@@ -11,6 +11,7 @@ export default function Navbar() {
 
   const links = [
     { href: "/dashboard", label: "My Pet" },
+    { href: "/play", label: "Explore" },
     { href: "/leaderboard", label: "Leaderboard" },
     { href: "/profile", label: "Profile" },
   ];

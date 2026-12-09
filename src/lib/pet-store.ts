@@ -1,9 +1,10 @@
 import { Timestamp } from "firebase-admin/firestore";
 import { db } from "./firebase-admin";
 import { HttpError } from "./api-helpers";
-import { ActionType, FORAGE, NAME_MAX, PET_TOUCH, START_STATS, XP_PER_LEVEL } from "./pet-config";
+import { ActionType, EXPLORE, FORAGE, NAME_MAX, PET_TOUCH, START_STATS, XP_PER_LEVEL } from "./pet-config";
 import { DEFAULT_LOOK, Look, PERSONALITIES, SpeciesId, parseLook, parseSpecies } from "./customize";
 import {
+  clamp as clampStat,
   ageLabel,
   applyDecay,
   levelFromXp,
@@ -25,6 +26,7 @@ export interface PetDoc extends Stats {
   lastPetAt?: number;
   forageWindowAt?: number;
   forageCount?: number;
+  exploreStartedAt?: number;
   lastUpdatedAt: Timestamp;
   createdAt: Timestamp;
 }
@@ -238,4 +240,71 @@ export async function countActions(uid: string) {
     charge: charge.data().count,
     play: play.data().count,
   };
+}
+
+export async function startExplore(uid: string) {
+  const ref = petRef(uid);
+  return db().runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) throw new HttpError(404, "No pet yet");
+    const pet = snap.data() as PetDoc;
+    const now = Date.now();
+    const stats = applyDecay(pet, pet.lastUpdatedAt.toMillis(), now);
+    if (stats.energy < EXPLORE.minEnergy) {
+      tx.update(ref, { ...stats, lastUpdatedAt: Timestamp.fromMillis(now) });
+      throw new HttpError(409, "Too tired to explore. Charge your pet first.");
+    }
+    tx.update(ref, { ...stats, exploreStartedAt: now, lastUpdatedAt: Timestamp.fromMillis(now) });
+    return { startedAt: now, durationSec: EXPLORE.durationSec };
+  });
+}
+
+export async function finishExplore(uid: string, raw: { fireflies?: unknown; fruits?: unknown; hits?: unknown }) {
+  const num = (v: unknown, max: number) => Math.max(0, Math.min(max, Math.floor(Number(v) || 0)));
+  const fireflies = num(raw.fireflies, EXPLORE.maxFireflies);
+  const fruits = num(raw.fruits, EXPLORE.maxFruits);
+  const hits = num(raw.hits, 30);
+
+  const ref = petRef(uid);
+  const out = await db().runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) throw new HttpError(404, "No pet yet");
+    const pet = snap.data() as PetDoc;
+    const now = Date.now();
+    const started = pet.exploreStartedAt ?? 0;
+    const elapsed = (now - started) / 1000;
+    if (!started) throw new HttpError(400, "No explore run in progress");
+    if (elapsed < EXPLORE.minElapsedSec || elapsed > EXPLORE.maxElapsedSec) {
+      tx.update(ref, { exploreStartedAt: 0 });
+      throw new HttpError(400, "That run didn't check out, no reward this time.");
+    }
+
+    const score = Math.min(
+      EXPLORE.maxScore,
+      Math.max(0, fireflies * EXPLORE.points.firefly + fruits * EXPLORE.points.fruit + hits * EXPLORE.points.hit),
+    );
+    const decayed = applyDecay(pet, pet.lastUpdatedAt.toMillis(), now);
+    const happinessGain = Math.min(EXPLORE.happinessCap, Math.round(score / 3));
+    const xpGain = Math.min(EXPLORE.xpCap, Math.round(score / 2));
+    const stats = {
+      hunger: Math.round(clampStat(decayed.hunger - 6) * 100) / 100,
+      energy: Math.round(clampStat(decayed.energy - EXPLORE.energyCost) * 100) / 100,
+      happiness: Math.round(clampStat(decayed.happiness + happinessGain) * 100) / 100,
+    };
+    const experience = pet.experience + xpGain;
+    const level = levelFromXp(experience);
+    const stamp = Timestamp.fromMillis(now);
+    tx.update(ref, { ...stats, experience, level, exploreStartedAt: 0, lastUpdatedAt: stamp });
+    tx.set(ref.collection("activities").doc(), { actionType: "play", createdAt: stamp });
+    return {
+      score,
+      happinessGain,
+      xpGain,
+      leveledUp: level > pet.level,
+      pet: { ...pet, ...stats, experience, level, lastUpdatedAt: stamp },
+      now,
+    };
+  });
+  const activities = await recentActivities(uid);
+  return { ...out, pet: toView(out.pet as PetDoc, out.now, activities) };
 }
