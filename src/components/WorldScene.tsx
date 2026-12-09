@@ -11,8 +11,10 @@ import { groundY, walkY } from "@/lib/world";
 import Creature from "./creatures/Creature";
 import { Fallback2D } from "./JungleScene";
 import { makePalette } from "./jungle/palette";
+import SceneEnv from "./world/SceneEnv";
 import { Ball, Bowl, Station } from "./jungle/World";
 import { setAmbientNight } from "@/lib/sound";
+import ModelWarning from "./ModelWarning";
 import SceneShell from "./SceneShell";
 import Brain, { BALL, BOWL, Inbox, STATION, WorldCommand } from "./world/Brain";
 import CameraRig, { CameraControls, CameraMode } from "./world/CameraRig";
@@ -91,7 +93,7 @@ function Sun({ pos, intensity, shadows, color }: { pos: React.RefObject<THREE.Ve
         intensity={intensity}
         color={color}
         castShadow={shadows}
-        shadow-mapSize={[1024, 1024]}
+        shadow-mapSize={[2048, 2048]}
         shadow-camera-left={-9}
         shadow-camera-right={9}
         shadow-camera-top={9}
@@ -132,6 +134,7 @@ function World(props: Props & { quality: "high" | "low"; calm: boolean }) {
       <color attach="background" args={[p.sky]} />
       <fog attach="fog" args={[p.fog, 16, quality === "high" ? 70 : 48]} />
       <Sky p={p} center={petPosRef} calm={calm} />
+      <SceneEnv intensity={0.25 + 0.55 * (1 - p.night)} warm={p.warm} />
       <ambientLight intensity={p.ambient} color={p.ambientColor} />
       <hemisphereLight args={["#bfe9ff", "#2a3a2a", 0.25 + 0.35 * (1 - p.night)]} />
       <Sun pos={petPosRef} intensity={p.sun} color={p.sunColor} shadows={quality === "high"} />
@@ -201,11 +204,11 @@ export default function WorldScene(props: Props) {
   const quality = useMemo<"high" | "low">(() => (typeof window !== "undefined" && window.innerWidth < 640 ? "low" : "high"), []);
   return (
     <div className="absolute inset-0">
+      <ModelWarning />
       <SceneShell
         night={false}
         shadows={quality === "high"}
         bloom={quality === "high"}
-        dof={quality === "high"}
         bloomThreshold={0.8}
         cameraPos={[0, 4, 14]}
         fov={45}

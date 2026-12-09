@@ -11,8 +11,10 @@ import { groundY, pathCurve, pathPointAt, repel, walkY } from "@/lib/world";
 import Creature from "./creatures/Creature";
 import { Fallback2D } from "./JungleScene";
 import { makePalette } from "./jungle/palette";
+import SceneEnv from "./world/SceneEnv";
 import Garden, { Lantern } from "./world/Garden";
 import Sky from "./world/Sky";
+import ModelWarning from "./ModelWarning";
 import SceneShell from "./SceneShell";
 import Pathway from "./world/Pathway";
 import Terrain from "./world/Terrain";
@@ -140,6 +142,7 @@ function Trail({ species, progress, roam, roaming, quality, calm, daylight }: Pr
       <color attach="background" args={[p.sky]} />
       <fog attach="fog" args={[p.fog, 3 + 22 * (1 - p.night), (quality === "high" ? 30 : 24) + 36 * (1 - p.night)]} />
       <Sky p={p} center={petRef} calm={calm} />
+      <SceneEnv intensity={0.25 + 0.55 * (1 - p.night)} warm={p.warm} />
       <ambientLight intensity={p.ambient * 0.8} color={p.ambientColor} />
       <hemisphereLight args={["#bfe9ff", "#2a3a2a", 0.15 + 0.35 * (1 - p.night)]} />
       <directionalLight position={[6, 9, 5]} intensity={p.sun} color={p.sunColor} />
@@ -182,10 +185,10 @@ export default function TrailScene(props: Props) {
   const quality = useMemo<"high" | "low">(() => (typeof window !== "undefined" && window.innerWidth < 640 ? "low" : "high"), []);
   return (
     <div className="absolute inset-0">
+      <ModelWarning />
       <SceneShell
         night={false}
         bloom={quality === "high"}
-        dof={false}
         bloomThreshold={0.8}
         cameraPos={[0, 3, 12]}
         fov={50}

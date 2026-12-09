@@ -1,6 +1,6 @@
 "use client";
 
-import { Bloom, DepthOfField, EffectComposer, Vignette } from "@react-three/postprocessing";
+import { Bloom, EffectComposer, Noise, Vignette } from "@react-three/postprocessing";
 import { Canvas } from "@react-three/fiber";
 import { Component, ReactNode, useEffect, useState } from "react";
 
@@ -50,14 +50,14 @@ interface Props {
   fov?: number;
   shadows?: boolean;
   bloom?: boolean;
-  dof?: boolean;
   vignette?: boolean;
 }
 
-export default function SceneShell({ children, fallback, cameraZ = 7.4, night = true, bloomThreshold = 0.55, touchAction = "pan-y", cameraPos, fov = 35, shadows = false, bloom = true, dof = false, vignette = true }: Props) {
+export default function SceneShell({ children, fallback, cameraZ = 7.4, night = true, bloomThreshold = 0.55, touchAction = "pan-y", cameraPos, fov = 35, shadows = false, bloom = true, vignette = true }: Props) {
   const [support, setSupport] = useState<boolean | null>(null);
   const [ready, setReady] = useState(false);
   const [lost, setLost] = useState(false);
+  const desktop = typeof window !== "undefined" && window.innerWidth >= 900 && !window.matchMedia("(pointer: coarse)").matches;
 
   useEffect(() => setSupport(webglAvailable()), []);
 
@@ -68,9 +68,9 @@ export default function SceneShell({ children, fallback, cameraZ = 7.4, night = 
     <Boundary fallback={fallback}>
       {!ready && <SceneLoader />}
       <Canvas
-        dpr={[1, 1.5]}
+        dpr={desktop ? [1, 2] : [1, 1.5]}
         shadows={shadows}
-        gl={{ antialias: false, alpha: true, powerPreference: "high-performance" }}
+        gl={{ antialias: !bloom, alpha: true, powerPreference: "high-performance" }}
         camera={{ position: cameraPos ?? [0, -0.3, cameraZ], fov }}
         onCreated={({ gl }) => {
           gl.domElement.addEventListener("webglcontextlost", (e) => {
@@ -90,9 +90,9 @@ export default function SceneShell({ children, fallback, cameraZ = 7.4, night = 
         )}
         {children}
         {bloom && (
-          <EffectComposer multisampling={0}>
+          <EffectComposer multisampling={desktop ? 4 : 0}>
             <Bloom intensity={0.85} luminanceThreshold={bloomThreshold} luminanceSmoothing={0.2} mipmapBlur />
-            {dof ? <DepthOfField focusDistance={0.015} focalLength={0.06} bokehScale={2.2} height={480} /> : <></>}
+            {desktop ? <Noise opacity={0.05} /> : <></>}
             {vignette ? <Vignette offset={0.3} darkness={0.55} /> : <></>}
           </EffectComposer>
         )}

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { Timestamp } from "firebase-admin/firestore";
-import { db } from "@/lib/firebase-admin";
+import { ConfigError, db } from "@/lib/firebase-admin";
 import { applyDecay, levelFromXp, stageFromLevel } from "@/lib/pet-engine";
 import { parseSpecies } from "@/lib/customize";
 import { LEADERBOARD_SIZE } from "@/lib/pet-config";
@@ -45,6 +45,7 @@ export async function GET() {
       { headers: { "Cache-Control": "public, s-maxage=10, stale-while-revalidate=30" } },
     );
   } catch (e) {
+    if (e instanceof ConfigError) return NextResponse.json({ error: `Server isn't configured: ${e.message}` }, { status: 503 });
     console.error(e);
     return NextResponse.json({ error: "Could not load leaderboard" }, { status: 500 });
   }

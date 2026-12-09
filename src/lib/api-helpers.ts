@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { adminAuth } from "./firebase-admin";
+import { adminAuth, ConfigError } from "./firebase-admin";
 
 export class HttpError extends Error {
   constructor(public status: number, message: string) {
@@ -14,7 +14,8 @@ export async function requireUid(req: Request): Promise<string> {
   try {
     const decoded = await adminAuth().verifyIdToken(token);
     return decoded.uid;
-  } catch {
+  } catch (e) {
+    if (e instanceof ConfigError) throw new HttpError(503, `Server isn't configured: ${e.message}`);
     throw new HttpError(401, "Session expired, please sign in again");
   }
 }
@@ -22,6 +23,9 @@ export async function requireUid(req: Request): Promise<string> {
 export function handleError(err: unknown) {
   if (err instanceof HttpError) {
     return NextResponse.json({ error: err.message }, { status: err.status });
+  }
+  if (err instanceof ConfigError) {
+    return NextResponse.json({ error: `Server isn't configured: ${err.message}` }, { status: 503 });
   }
   console.error(err);
   return NextResponse.json({ error: "Something went wrong" }, { status: 500 });
