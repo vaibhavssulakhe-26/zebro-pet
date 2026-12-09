@@ -12,6 +12,7 @@ import Creature from "./creatures/Creature";
 import { Fallback2D } from "./JungleScene";
 import { makePalette } from "./jungle/palette";
 import { Ball, Bowl, Station } from "./jungle/World";
+import { setAmbientNight } from "@/lib/sound";
 import SceneShell from "./SceneShell";
 import Brain, { BALL, BOWL, Inbox, STATION, WorldCommand } from "./world/Brain";
 import CameraRig, { CameraControls, CameraMode } from "./world/CameraRig";
@@ -115,6 +116,7 @@ function World(props: Props & { quality: "high" | "low"; calm: boolean }) {
   const petPos = state.current.pos;
   const petPosRef = useRef(petPos);
   const headingRef = useRef(0);
+  useEffect(() => setAmbientNight(p.night), [p.night]);
   useFrame(() => void (headingRef.current = state.current.heading));
 
   const onGround = (e: { delta: number; point: THREE.Vector3; stopPropagation: () => void }) => {

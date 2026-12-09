@@ -88,6 +88,7 @@ function Dashboard() {
     onCommand: (c: PetCommand) => runCommand(c),
     onReply: (t) => {
       setLastReply(t);
+      sfx("voice");
       voiceRef.current?.speak(t);
     },
   });

@@ -6,6 +6,7 @@ import * as THREE from "three";
 import type { CreatureState, OneShot, VoicePhase } from "@/lib/creature-state";
 import type { PetCommand } from "@/lib/pet-commands";
 import type { Mood } from "@/lib/types";
+import { sfx } from "@/lib/sound";
 import { GARDEN, groundY, nearestPathU, pathPointAt, repel } from "@/lib/world";
 
 export interface WorldCommand {
@@ -75,6 +76,7 @@ export default function Brain(props: BrainProps) {
     status: "",
     intro: true,
     nextIdle: 7,
+    stepAcc: 0,
     sitUntil: 0,
   });
 
@@ -306,6 +308,11 @@ export default function Brain(props: BrainProps) {
     if (s.speed > 0.01) {
       s.pos.x += Math.sin(s.heading) * s.speed * dt;
       s.pos.z += Math.cos(s.heading) * s.speed * dt;
+      bb.stepAcc += s.speed * dt;
+      if (bb.stepAcc > 0.55) {
+        bb.stepAcc = 0;
+        sfx("step");
+      }
       s.pos.x = THREE.MathUtils.clamp(s.pos.x, -70, 70);
       s.pos.z = THREE.MathUtils.clamp(s.pos.z, -60, 20);
       bb.idleSince = t;
