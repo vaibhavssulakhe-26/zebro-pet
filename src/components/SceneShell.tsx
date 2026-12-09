@@ -43,9 +43,14 @@ interface Props {
   children: ReactNode;
   fallback: ReactNode;
   cameraZ?: number;
+  night?: boolean; // built-in dim night lighting; turn off when the scene brings its own
+  bloomThreshold?: number;
+  touchAction?: string;
+  cameraPos?: [number, number, number];
+  fov?: number;
 }
 
-export default function SceneShell({ children, fallback, cameraZ = 7.4 }: Props) {
+export default function SceneShell({ children, fallback, cameraZ = 7.4, night = true, bloomThreshold = 0.55, touchAction = "pan-y", cameraPos, fov = 35 }: Props) {
   const [support, setSupport] = useState<boolean | null>(null);
   const [ready, setReady] = useState(false);
   const [lost, setLost] = useState(false);
@@ -61,7 +66,7 @@ export default function SceneShell({ children, fallback, cameraZ = 7.4 }: Props)
       <Canvas
         dpr={[1, 1.5]}
         gl={{ antialias: false, alpha: true, powerPreference: "high-performance" }}
-        camera={{ position: [0, -0.3, cameraZ], fov: 35 }}
+        camera={{ position: cameraPos ?? [0, -0.3, cameraZ], fov }}
         onCreated={({ gl }) => {
           gl.domElement.addEventListener("webglcontextlost", (e) => {
             e.preventDefault();
@@ -69,14 +74,18 @@ export default function SceneShell({ children, fallback, cameraZ = 7.4 }: Props)
           });
           setReady(true);
         }}
-        style={{ touchAction: "pan-y" }}
+        style={{ touchAction }}
       >
-        {/* night nursery: almost no ambient light, the pet's glow does the work */}
-        <ambientLight intensity={NIGHT.ambient} color="#6b74c9" />
-        <directionalLight position={[-4, 2, -2]} intensity={NIGHT.rim} color="#7C3AED" />
+        {night && (
+          <>
+            {/* night nursery: almost no ambient light, the pet's glow does the work */}
+            <ambientLight intensity={NIGHT.ambient} color="#6b74c9" />
+            <directionalLight position={[-4, 2, -2]} intensity={NIGHT.rim} color="#7C3AED" />
+          </>
+        )}
         {children}
         <EffectComposer multisampling={0}>
-          <Bloom intensity={0.85} luminanceThreshold={0.55} luminanceSmoothing={0.2} mipmapBlur />
+          <Bloom intensity={0.85} luminanceThreshold={bloomThreshold} luminanceSmoothing={0.2} mipmapBlur />
         </EffectComposer>
       </Canvas>
     </Boundary>

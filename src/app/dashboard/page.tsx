@@ -8,15 +8,16 @@ import Customizer from "@/components/Customizer";
 import ChatPanel from "@/components/ChatPanel";
 import PetArt from "@/components/PetArt";
 import ProtectedPage from "@/components/ProtectedPage";
-import type { RobotSignal } from "@/components/Robot";
+import type { JungleSignal } from "@/components/JungleScene";
 import { SceneLoader } from "@/components/SceneShell";
 import SenseControls from "@/components/SenseControls";
 import StatBar from "@/components/StatBar";
 import { glowLevel, Look } from "@/lib/customize";
 import { api } from "@/lib/api-client";
+import { useDaylight } from "@/lib/daylight";
 import type { ActionResponse, Pet } from "@/lib/types";
 
-const PetScene = dynamic(() => import("@/components/PetScene"), {
+const JungleScene = dynamic(() => import("@/components/JungleScene"), {
   ssr: false,
   loading: () => <SceneLoader />,
 });
@@ -48,13 +49,14 @@ function Dashboard() {
   const [pet, setPet] = useState<Pet | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [toast, setToast] = useState<{ text: string; ok: boolean } | null>(null);
-  const [signal, setSignal] = useState<RobotSignal | null>(null);
+  const [signal, setSignal] = useState<JungleSignal | null>(null);
   const [loadError, setLoadError] = useState("");
   const [draft, setDraft] = useState<Look | null>(null);
   const [saving, setSaving] = useState(false);
+  const daylight = useDaylight();
   const signalId = useRef(0);
 
-  const fire = useCallback((type: RobotSignal["type"]) => {
+  const fire = useCallback((type: JungleSignal["type"]) => {
     setSignal({ type, id: ++signalId.current });
   }, []);
 
@@ -168,8 +170,16 @@ function Dashboard() {
               {MOOD_LABEL[pet.mood]}
             </span>
           </div>
-          <div className="relative h-[330px] sm:h-[420px]">
-            <PetScene mood={pet.mood} stage={pet.stage} signal={signal} look={draft ?? pet} glow={glowLevel(pet.hunger, pet.energy, pet.happiness)} />
+          <div className="relative h-[420px] sm:h-[560px]">
+            <JungleScene
+              species={pet.species}
+              look={draft ?? pet}
+              mood={pet.mood}
+              stage={pet.stage}
+              glow={glowLevel(pet.hunger, pet.energy, pet.happiness)}
+              daylight={daylight}
+              signal={signal}
+            />
           </div>
           <AnimatePresence>
             {toast && (
