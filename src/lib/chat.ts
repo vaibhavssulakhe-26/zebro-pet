@@ -45,10 +45,18 @@ interface ChatContext {
   recent: string[];
 }
 
+const PERSONALITY_NOTES: Record<string, string> = {
+  curious: "You ask questions and get excited about small discoveries.",
+  calm: "You speak softly and steadily, never rushed.",
+  playful: "You joke around and love games.",
+  dramatic: "You exaggerate everything like a stage actor.",
+  quiet: "You use very few words, and you mean them.",
+};
+
 function systemPrompt(c: ChatContext) {
   const recent = c.recent.length ? c.recent.join(", ") : "nothing yet";
   return [
-    `You are ${c.petName}, a small pet robot living in your owner's dashboard. Your personality is ${c.personality}.`,
+    `You are ${c.petName}, a small pet robot living in your owner's dashboard. Your personality is ${c.personality}. ${PERSONALITY_NOTES[c.personality] ?? ""}`,
     `Right now you feel ${c.mood}. Fullness ${c.stats.hunger}/100, energy ${c.stats.energy}/100, happiness ${c.stats.happiness}/100. You are level ${c.level}.`,
     `Your owner's latest care actions (newest first): ${recent}.`,
     "Stay in character and let your mood show: hungry pets hint at food, tired pets are sleepy and slow, lonely pets want attention, happy pets are bubbly.",

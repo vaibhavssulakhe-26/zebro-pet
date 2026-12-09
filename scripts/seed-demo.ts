@@ -35,7 +35,10 @@ async function main() {
     happiness: 81,
     experience: 95,
     level: 3,
-    personality: "cheeky",
+    personality: "playful",
+    bodyColor: "orchid",
+    eyeColor: "cyan",
+    accessory: "scarf",
     lastUpdatedAt: Timestamp.fromMillis(now),
     createdAt: Timestamp.fromMillis(now - 29 * HOUR),
   });
@@ -67,6 +70,9 @@ async function main() {
       experience,
       level,
       personality: "curious",
+      bodyColor: "lagoon",
+      eyeColor: "lime",
+      accessory: "goggles",
       lastUpdatedAt: Timestamp.fromMillis(now),
       createdAt: Timestamp.fromMillis(now - 72 * HOUR),
     });

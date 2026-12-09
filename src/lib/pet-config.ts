@@ -39,8 +39,5 @@ export const STAGES = [
 
 export const MOOD_THRESHOLDS = { low: 30, high: 80 };
 
-export const PERSONALITIES = ["cheeky", "gentle", "curious", "dramatic"] as const;
-export type Personality = (typeof PERSONALITIES)[number];
-
 export const LEADERBOARD_SIZE = 20;
 export const NAME_MAX = 16;

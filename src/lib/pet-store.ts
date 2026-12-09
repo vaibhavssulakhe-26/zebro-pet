@@ -1,13 +1,8 @@
 import { Timestamp } from "firebase-admin/firestore";
 import { db } from "./firebase-admin";
 import { HttpError } from "./api-helpers";
-import {
-  ActionType,
-  NAME_MAX,
-  PERSONALITIES,
-  START_STATS,
-  XP_PER_LEVEL,
-} from "./pet-config";
+import { ActionType, NAME_MAX, START_STATS, XP_PER_LEVEL } from "./pet-config";
+import { DEFAULT_LOOK, Look, PERSONALITIES, parseLook } from "./customize";
 import {
   ageLabel,
   applyDecay,
@@ -23,6 +18,9 @@ export interface PetDoc extends Stats {
   experience: number;
   level: number;
   personality: string;
+  bodyColor?: string;
+  eyeColor?: string;
+  accessory?: string;
   lastUpdatedAt: Timestamp;
   createdAt: Timestamp;
 }
@@ -51,6 +49,9 @@ export function toView(pet: PetDoc, now: number, activities: ActivityView[] = []
     stageName: stage.name,
     mood: moodFor(pet),
     personality: pet.personality,
+    bodyColor: pet.bodyColor ?? DEFAULT_LOOK.bodyColor,
+    eyeColor: pet.eyeColor ?? DEFAULT_LOOK.eyeColor,
+    accessory: pet.accessory ?? DEFAULT_LOOK.accessory,
     age: ageLabel(pet.createdAt.toMillis(), now),
     createdAt: pet.createdAt.toMillis(),
     lastInteractionAt: activities[0]?.createdAt ?? null,
@@ -86,7 +87,11 @@ export async function getDecayedPet(uid: string): Promise<{ pet: PetDoc; now: nu
   });
 }
 
-export async function hatchPet(uid: string, rawName: string) {
+export async function hatchPet(uid: string, rawName: string, rawLook: unknown, rawPersonality: unknown) {
+  const look = parseLook(rawLook as Partial<Look>);
+  if (!look) throw new HttpError(400, "Pick a valid color and accessory");
+  const personality = PERSONALITIES.find((p) => p === rawPersonality);
+  if (!personality) throw new HttpError(400, "Pick a personality");
   const petName = rawName.trim().replace(/\s+/g, " ");
   if (petName.length < 2 || petName.length > NAME_MAX) {
     throw new HttpError(400, `Name must be 2-${NAME_MAX} characters`);
@@ -103,11 +108,20 @@ export async function hatchPet(uid: string, rawName: string) {
       ...START_STATS,
       experience: 0,
       level: 1,
-      personality: PERSONALITIES[Math.floor(Math.random() * PERSONALITIES.length)],
+      personality,
+      ...look,
       lastUpdatedAt: now,
       createdAt: now,
     });
   });
+}
+
+export async function customizePet(uid: string, rawLook: unknown) {
+  const look = parseLook(rawLook as Partial<Look>);
+  if (!look) throw new HttpError(400, "Pick a valid color and accessory");
+  const ref = petRef(uid);
+  if (!(await ref.get()).exists) throw new HttpError(404, "No pet yet");
+  await ref.update({ ...look });
 }
 
 export async function careAction(uid: string, action: ActionType) {

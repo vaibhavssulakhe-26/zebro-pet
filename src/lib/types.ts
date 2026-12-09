@@ -19,6 +19,9 @@ export interface Pet {
   stageName: string;
   mood: Mood;
   personality: string;
+  bodyColor: string;
+  eyeColor: string;
+  accessory: string;
   age: string;
   createdAt: number;
   lastInteractionAt: number | null;
