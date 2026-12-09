@@ -42,8 +42,8 @@ export default function Navbar() {
             </button>
           ) : (
             <>
-              <Link href="/login" className="rounded-lg px-3 py-2 text-slate-200 hover:text-neon">Log in</Link>
-              <Link href="/signup" className="btn btn-primary !min-h-[40px] !px-4">Sign up</Link>
+              <Link href="/login" className="whitespace-nowrap rounded-lg px-3 py-2 text-slate-200 hover:text-neon">Log in</Link>
+              <Link href="/signup" className="btn btn-primary whitespace-nowrap !min-h-[40px] !px-4">Sign up</Link>
             </>
           )}
         </div>

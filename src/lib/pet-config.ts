@@ -32,9 +32,9 @@ export const XP_PER_LEVEL = 40;
 
 // level thresholds for the three visual forms
 export const STAGES = [
-  { stage: 1, name: "Sprout", minLevel: 1 },
-  { stage: 2, name: "Spark", minLevel: 5 },
-  { stage: 3, name: "Prime", minLevel: 10 },
+  { stage: 1, name: "Baby Bot", minLevel: 1 },
+  { stage: 2, name: "Teen Bot", minLevel: 5 },
+  { stage: 3, name: "Legendary Bot", minLevel: 10 },
 ] as const;
 
 export const MOOD_THRESHOLDS = { low: 30, high: 80 };

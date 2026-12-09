@@ -57,7 +57,21 @@ function Dashboard() {
   const [saving, setSaving] = useState(false);
   const daylight = useDaylight();
   const sceneRef = useRef<HTMLDivElement>(null);
+  const [evolved, setEvolved] = useState<string | null>(null);
+  const lastStage = useRef<number | null>(null);
   const signalId = useRef(0);
+
+  useEffect(() => {
+    if (!pet) return;
+    if (lastStage.current !== null && pet.stage > lastStage.current) {
+      setEvolved(pet.stageName);
+      sfx("level");
+      const t = setTimeout(() => setEvolved(null), 3600);
+      lastStage.current = pet.stage;
+      return () => clearTimeout(t);
+    }
+    lastStage.current = pet.stage;
+  }, [pet]);
 
   const fire = useCallback((type: JungleSignal["type"]) => {
     setSignal({ type, id: ++signalId.current });
@@ -224,6 +238,23 @@ function Dashboard() {
               onFlower={() => touch("flower")}
             />
           </div>
+          <AnimatePresence>
+            {evolved && (
+              <motion.div
+                key="evolve"
+                role="status"
+                initial={{ opacity: 0, scale: 0.6 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0 }}
+                className="pointer-events-none absolute inset-0 grid place-items-center bg-gradient-to-b from-violet/40 to-transparent text-center"
+              >
+                <div>
+                  <p className="mono text-xs uppercase tracking-[0.3em] text-neon">Evolution</p>
+                  <p className="text-4xl font-bold sm:text-5xl">{pet.petName} became {evolved}!</p>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
           <AnimatePresence>
             {toast && (
               <motion.p

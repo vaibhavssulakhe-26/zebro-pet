@@ -15,8 +15,8 @@ const defs = [
   { id: "first-charge", title: "Plugged In", desc: "Charged your pet", test: (s: AchievementInput) => s.charge >= 1 },
   { id: "first-play", title: "Playmate", desc: "Played together", test: (s: AchievementInput) => s.play >= 1 },
   { id: "caretaker", title: "Dedicated Caretaker", desc: "25 care actions", test: (s: AchievementInput) => s.total >= 25 },
-  { id: "level5", title: "Spark Form", desc: "Reached level 5", test: (s: AchievementInput) => s.level >= 5 },
-  { id: "level10", title: "Prime Form", desc: "Reached level 10", test: (s: AchievementInput) => s.level >= 10 },
+  { id: "level5", title: "Teen Bot", desc: "Reached level 5", test: (s: AchievementInput) => s.level >= 5 },
+  { id: "level10", title: "Legendary Bot", desc: "Reached level 10", test: (s: AchievementInput) => s.level >= 10 },
   { id: "day-one", title: "One Whole Day", desc: "Pet is a day old", test: (s: AchievementInput) => s.ageMs >= DAY },
 ];
 

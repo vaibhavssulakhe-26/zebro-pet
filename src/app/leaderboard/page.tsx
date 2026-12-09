@@ -19,6 +19,30 @@ interface Row {
   accessory: string;
 }
 
+function Podium({ rows }: { rows: Row[] }) {
+  // visual order: 2nd, 1st, 3rd
+  const order = [rows[1], rows[0], rows[2]].filter(Boolean);
+  const height: Record<number, string> = { 1: "h-28", 2: "h-20", 3: "h-14" };
+  return (
+    <div className="mt-8 flex items-end justify-center gap-2 sm:gap-4" aria-label="Top three pets">
+      {order.map((r) => (
+        <div key={r.rank} className="flex w-[30%] max-w-[170px] flex-col items-center text-center">
+          <PetArt species={r.species} eyeColor={r.eyeColor} className={r.rank === 1 ? "h-28 sm:h-36" : "h-20 sm:h-28"} fallback={<PetBadge {...r} />} />
+          <p className="mt-1 w-full truncate text-sm font-semibold">{r.petName}</p>
+          <p className="mono w-full truncate text-[11px] text-slate-400">{r.owner}</p>
+          <div
+            className={`mt-2 grid w-full place-items-center rounded-t-xl border border-neon/40 bg-gradient-to-b from-violet/50 to-ink-2 ${height[r.rank]}`}
+            style={{ boxShadow: "0 -8px 24px -10px #22d3ee88, inset 0 2px 0 #ffffff22" }}
+          >
+            <span className="mono text-2xl font-bold text-neon">{r.rank}</span>
+            <span className="mono text-[11px] text-slate-300">{r.happiness}% happy</span>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function Leaderboard() {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [error, setError] = useState("");
@@ -33,9 +57,10 @@ export default function Leaderboard() {
   return (
     <>
       <Navbar />
-      <main id="main" className="mx-auto max-w-2xl px-4 py-8">
+      <main id="main" className="mx-auto max-w-2xl px-4 py-8 pb-16">
         <h1 className="text-3xl font-bold">Leaderboard</h1>
         <p className="mt-1 text-sm text-slate-300">Ranked by current happiness. Neglect shows up here fast.</p>
+        {rows && rows.length >= 1 && <Podium rows={rows.slice(0, 3)} />}
         <div className="glass mt-6 overflow-hidden">
           {error && <p className="p-5 text-rose-300">{error}</p>}
           {!rows && !error && <p className="mono p-5 text-sm text-slate-400">Loading...</p>}

@@ -68,8 +68,8 @@ function HatchFlow() {
 
   return (
     <div className="mx-auto max-w-xl text-center">
-      <h1 className="text-3xl font-bold">
-        {phase === "done" ? "It's alive!" : "Something is stirring..."}
+      <h1 className="text-2xl font-bold sm:text-3xl">
+        {phase === "done" ? "YOUR NEW BEST FRIEND IS HERE!" : "Something is stirring..."}
       </h1>
       <p className="mt-2 text-slate-300">
         {phase === "idle" && "This egg has been glowing all night. Ready to meet what's inside?"}
