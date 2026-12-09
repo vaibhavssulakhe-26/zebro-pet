@@ -142,7 +142,7 @@ Drop-in assets (all optional; the app works without them and says so on screen):
 
 | Asset | File | Source | License |
 | --- | --- | --- | --- |
-| Sky HDRI (2048x1024, image-based lighting and reflections) | `public/hdri/sky.hdr` | Poly Haven (exact asset name: fill in) | CC0 |
+| Sky HDRI `kloofendal_48d_partly_cloudy_puresky` (2048x1024, image-based lighting and reflections) | `public/hdri/sky.hdr` | [Poly Haven](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) | CC0 |
 | Trees, bushes, fern, flowers, rock, pebble (12 models) | `public/models/garden/*.glb` | Quaternius, [Stylized Nature MegaKit](https://quaternius.itch.io/stylized-nature-megakit) | CC0 1.0 (see `public/models/garden/LICENSE.txt`) |
 | Draco decoder | `public/draco/*` | Copied from three.js (`examples/jsm/libs/draco/gltf`) | MIT / Apache-2.0 |
 | Panda model | `public/models/panda.glb` | not added yet (fill in) | - |
