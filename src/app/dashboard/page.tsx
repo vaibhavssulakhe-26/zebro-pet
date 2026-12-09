@@ -1,0 +1,231 @@
+"use client";
+
+import { AnimatePresence, motion } from "framer-motion";
+import dynamic from "next/dynamic";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import ChatPanel from "@/components/ChatPanel";
+import ProtectedPage from "@/components/ProtectedPage";
+import type { RobotSignal } from "@/components/Robot";
+import { SceneLoader } from "@/components/SceneShell";
+import SenseControls from "@/components/SenseControls";
+import StatBar from "@/components/StatBar";
+import { api } from "@/lib/api-client";
+import type { ActionResponse, Pet } from "@/lib/types";
+
+const PetScene = dynamic(() => import("@/components/PetScene"), {
+  ssr: false,
+  loading: () => <SceneLoader />,
+});
+
+const POLL_MS = 30_000;
+
+const MOOD_LABEL: Record<Pet["mood"], string> = {
+  hungry: "Hungry",
+  tired: "Sleepy",
+  lonely: "Lonely",
+  neutral: "Okay",
+  happy: "Happy",
+  ecstatic: "Ecstatic",
+};
+
+const ACTION_LABEL = { feed: "Fed", charge: "Charged", play: "Played" } as const;
+
+function ago(ms: number | null) {
+  if (!ms) return "never";
+  const s = Math.max(0, Math.floor((Date.now() - ms) / 1000));
+  if (s < 60) return "just now";
+  if (s < 3600) return `${Math.floor(s / 60)}m ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
+  return `${Math.floor(s / 86400)}d ago`;
+}
+
+function Dashboard() {
+  const router = useRouter();
+  const [pet, setPet] = useState<Pet | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ text: string; ok: boolean } | null>(null);
+  const [signal, setSignal] = useState<RobotSignal | null>(null);
+  const [loadError, setLoadError] = useState("");
+  const signalId = useRef(0);
+
+  const fire = useCallback((type: RobotSignal["type"]) => {
+    setSignal({ type, id: ++signalId.current });
+  }, []);
+
+  const refresh = useCallback(async () => {
+    try {
+      const r = await api<{ pet: Pet | null }>("/api/pet");
+      if (!r.pet) return router.replace("/hatch");
+      setPet(r.pet);
+      setLoadError("");
+    } catch (e) {
+      setLoadError((e as Error).message);
+    }
+  }, [router]);
+
+  useEffect(() => {
+    refresh();
+    const timer = setInterval(refresh, POLL_MS);
+    const onVisible = () => document.visibilityState === "visible" && refresh();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [refresh]);
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 3200);
+    return () => clearTimeout(t);
+  }, [toast]);
+
+  const act = useCallback(
+    async (action: "feed" | "charge" | "play") => {
+      if (busy) return;
+      setBusy(action);
+      try {
+        const r = await api<ActionResponse>("/api/pet/action", { method: "POST", json: { action } });
+        setPet(r.pet);
+        if (r.ok) {
+          fire(action);
+          setToast({ text: `${r.message}  +${r.xpGained} XP`, ok: true });
+          if (r.leveledUp) setTimeout(() => fire("levelup"), 1700);
+        } else {
+          setToast({ text: r.message, ok: false });
+        }
+      } catch (e) {
+        setToast({ text: (e as Error).message, ok: false });
+      } finally {
+        setBusy(null);
+      }
+    },
+    [busy, fire],
+  );
+
+  const onVoice = useCallback(() => {
+    fire("wake");
+    setToast({ text: "I heard you!", ok: true });
+  }, [fire]);
+
+  if (!pet) {
+    return (
+      <p className="mono py-24 text-center text-sm text-slate-400" role="status">
+        {loadError || "Waking up your pet..."}
+      </p>
+    );
+  }
+
+  const tooFull = pet.hunger >= 90;
+  const actions = [
+    { id: "feed", label: "Feed", hint: tooFull ? "Too full" : "+fullness" },
+    { id: "charge", label: "Charge", hint: "+energy" },
+    { id: "play", label: "Play", hint: "-energy, +happy" },
+  ] as const;
+
+  return (
+    <div className="grid gap-5 lg:grid-cols-[1.2fr_1fr]">
+      <section className="space-y-5">
+        <div className="glass relative overflow-hidden">
+          <div className="flex items-start justify-between p-4">
+            <div>
+              <h1 className="text-2xl font-bold">{pet.petName}</h1>
+              <p className="mono text-xs text-slate-300">
+                Lv {pet.level} · {pet.stageName} form · {pet.personality}
+              </p>
+            </div>
+            <span
+              className={`mono rounded-full border px-3 py-1 text-xs ${
+                ["hungry", "tired", "lonely"].includes(pet.mood)
+                  ? "border-amber-300/50 text-amber-200"
+                  : "border-neon/50 text-neon"
+              }`}
+            >
+              {MOOD_LABEL[pet.mood]}
+            </span>
+          </div>
+          <div className="relative h-[330px] sm:h-[420px]">
+            <PetScene mood={pet.mood} stage={pet.stage} signal={signal} />
+          </div>
+          <AnimatePresence>
+            {toast && (
+              <motion.p
+                key={toast.text}
+                role="status"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                className={`absolute inset-x-4 bottom-4 rounded-xl border px-4 py-2 text-center text-sm backdrop-blur ${
+                  toast.ok ? "border-neon/50 bg-ink/80 text-cyan-100" : "border-amber-300/50 bg-ink/80 text-amber-100"
+                }`}
+              >
+                {toast.text}
+              </motion.p>
+            )}
+          </AnimatePresence>
+        </div>
+
+        <div className="grid grid-cols-3 gap-3">
+          {actions.map((a) => (
+            <button key={a.id} className="btn btn-primary flex-col !gap-0 !py-3" disabled={!!busy} onClick={() => act(a.id)}>
+              <span>{busy === a.id ? "..." : a.label}</span>
+              <span className="mono text-[10px] font-normal opacity-70">{a.hint}</span>
+            </button>
+          ))}
+        </div>
+
+        <SenseControls onShake={() => act("play")} onVoice={onVoice} />
+      </section>
+
+      <section className="space-y-5">
+        <div className="glass space-y-4 p-5">
+          <StatBar label="Fullness" value={pet.hunger} color="#22D3EE" hint="Drops as time passes. Feed to refill." />
+          <StatBar label="Energy" value={pet.energy} color="#A78BFA" hint="Charge to refill. Playing uses some." />
+          <StatBar label="Happiness" value={pet.happiness} color="#F472B6" hint="Play and care keep it up." />
+          <div className="pt-1">
+            <div className="mb-1 flex justify-between text-sm">
+              <span className="font-medium">XP</span>
+              <span className="mono text-xs text-slate-300">
+                {pet.xpIntoLevel}/{pet.xpPerLevel}
+              </span>
+            </div>
+            <div className="h-2 overflow-hidden rounded-full bg-white/10">
+              <div className="h-full rounded-full bg-gradient-to-r from-neon to-violet" style={{ width: `${(pet.xpIntoLevel / pet.xpPerLevel) * 100}%` }} />
+            </div>
+          </div>
+          <dl className="mono grid grid-cols-2 gap-2 border-t border-white/10 pt-3 text-xs text-slate-300">
+            <div><dt className="text-slate-500">Age</dt><dd>{pet.age}</dd></div>
+            <div><dt className="text-slate-500">Last interaction</dt><dd>{ago(pet.lastInteractionAt)}</dd></div>
+          </dl>
+        </div>
+
+        <ChatPanel petName={pet.petName} />
+
+        <div className="glass p-5">
+          <h2 className="mb-2 text-sm font-semibold">Recent activity</h2>
+          {pet.activities.length === 0 ? (
+            <p className="text-sm text-slate-400">Nothing yet. Try feeding {pet.petName}.</p>
+          ) : (
+            <ul className="mono space-y-1 text-xs text-slate-300">
+              {pet.activities.slice(0, 6).map((a) => (
+                <li key={a.id} className="flex justify-between">
+                  <span>{ACTION_LABEL[a.actionType] ?? a.actionType}</span>
+                  <span className="text-slate-500">{ago(a.createdAt)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+export default function Page() {
+  return (
+    <ProtectedPage>
+      <Dashboard />
+    </ProtectedPage>
+  );
+}

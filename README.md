@@ -1,21 +1,104 @@
-# zebro-pet (TomoGPTchi)
+# TomoGPTchi
 
-**Problem statement:** PS3 - TomoGPTchi, a Full-Stack AI Robot Pet (RoboFiesta, Build Your Web)
+A 3D robot pet that keeps living while you're away. Hatch an egg, feed, charge and play with your robot, and chat with an AI personality that knows how it's feeling.
 
-Hatch, name, feed, charge, play with and chat with your own original AI robot pet. Its hunger, energy and happiness change with real time, even while you are logged out.
+Built for **RoboFiesta, Problem Statement 3** (virtual pet / companion with a real backend).
 
-## Tech stack
-Next.js, TypeScript, Tailwind, three.js (react-three-fiber), Firebase Auth, Firestore, OpenAI (via backend only), Vercel
+## Problem statement (PS3)
+
+Build a full-stack virtual pet where the pet's state is real and server-owned: needs decay with time (even when the owner is offline), care actions are validated, progress is persisted in a database, and the owner can interact with the pet through an AI conversation.
+
+How TomoGPTchi answers it:
+
+- Stats (fullness, energy, happiness) are stored in Firestore with a `lastUpdatedAt` timestamp. Every fetch and action recomputes the decay on the server, clamps to 0-100 and writes it back. The client never sends stats.
+- Care actions have rules (too full, too tired, too hungry to play), give XP, and are logged per pet.
+- Chat goes through a backend route that builds a prompt from the pet's live stats, recent activity and personality. If the AI call fails, it falls back to mood-based canned replies.
 
 ## How to use
-1. Open the live URL and sign up (or use the demo login below).
-2. Hatch your pet and give it a name.
-3. Feed, charge and play to keep its stats up.
-4. Chat with it and check the leaderboard.
 
-## Demo login
-Email: TBD
-Password: TBD
+1. Open the site and **Sign up** (or use the demo login below).
+2. Press **HATCH**, watch the egg crack, name your robot.
+3. On the dashboard use **Feed**, **Charge** and **Play**. Keep the three bars up and earn XP. Levels 1-4, 5-9 and 10+ unlock new robot forms.
+4. Talk to your pet in the chat box. Its mood changes how it answers.
+5. Check the **Leaderboard** and your **Profile** (achievements).
+6. On a phone: **Enable shake to play** (needs motion permission) or **Speak to wake** (microphone volume only, processed in the browser).
 
-## Live URL
-TBD
+### Demo login
+
+```
+email:    demo@zebro.pet
+password: Demo@1234
+```
+
+Create it with `npm run seed` (see below). The same script adds a few rival pets so the leaderboard isn't empty.
+
+## Tech stack
+
+- Next.js 16 (App Router) + TypeScript, Tailwind CSS 4, framer-motion
+- three.js, @react-three/fiber, @react-three/drei, @react-three/postprocessing (bloom only). The robot and egg are built in code, no model files
+- Firebase Auth (email/password) + Firestore, accessed only through API routes with `firebase-admin`
+- OpenAI chat completions, server side only
+
+## Run locally
+
+```bash
+npm install
+cp .env.example .env.local   # fill in the values below
+npm run seed                 # creates the demo account + rival pets
+npm run dev                  # http://localhost:3000
+```
+
+### Environment variables
+
+| Name | Where | Purpose |
+| --- | --- | --- |
+| `NEXT_PUBLIC_FIREBASE_API_KEY` | browser | Firebase web config |
+| `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` | browser | Firebase web config |
+| `NEXT_PUBLIC_FIREBASE_PROJECT_ID` | browser | Firebase web config |
+| `NEXT_PUBLIC_FIREBASE_APP_ID` | browser | Firebase web config |
+| `FIREBASE_SERVICE_ACCOUNT` | server | base64 of the service account JSON (`base64 -w0 key.json`) |
+| `OPENAI_API_KEY` | server | AI chat (optional, falls back without it) |
+| `OPENAI_MODEL` | server | defaults to `gpt-4o-mini` |
+| `DECAY_SPEED` | server | multiplier for decay speed, handy for demos (try `30`) |
+
+### Firebase setup
+
+1. Create a Firebase project, enable **Authentication > Email/Password** and create a **Firestore** database.
+2. Project settings > General: add a web app and copy the config into the `NEXT_PUBLIC_*` vars.
+3. Project settings > Service accounts: generate a key, then `base64 -w0 key.json` into `FIREBASE_SERVICE_ACCOUNT`.
+4. Deploy `firestore.rules` (deny all client access): `firebase deploy --only firestore:rules`, or paste it into the console. The Admin SDK ignores rules, so the API keeps working.
+
+## Data model
+
+```
+users/{uid}                 email, username, createdAt
+pets/{uid}                  petName, hunger, energy, happiness, experience, level,
+                            personality, lastUpdatedAt, createdAt
+pets/{uid}/activities/{id}  actionType, createdAt
+```
+
+`hunger` is stored as fullness (100 = well fed).
+
+## Tuning
+
+Gameplay numbers live in `src/lib/pet-config.ts`: decay per hour, action effects, limits, XP per level, growth stages.
+
+## Deploy to Vercel
+
+1. Push the repo to GitHub.
+2. vercel.com > Add New > Project > import the repo (framework: Next.js, defaults are fine).
+3. Add every variable from the table above in Settings > Environment Variables.
+4. In Firebase Auth > Settings > Authorized domains, add your `*.vercel.app` domain.
+5. Deploy, then run `npm run seed` locally (it writes to the same Firebase project) if you haven't yet.
+
+## API
+
+| Route | Auth | What it does |
+| --- | --- | --- |
+| `POST /api/user` | token | create the `users` doc after sign-up |
+| `GET /api/pet` | token | pet with decay applied (persisted) |
+| `POST /api/pet/hatch` | token | create the pet, one per user |
+| `POST /api/pet/action` | token | `feed`, `charge` or `play` |
+| `POST /api/chat` | token | AI reply in the pet's mood |
+| `GET /api/profile` | token | username, totals, achievements |
+| `GET /api/leaderboard` | public | rank, pet name, happiness, level only |

@@ -1,0 +1,97 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #0b1020;
+  --color-ink-2: #121833;
+  --color-plum: #1b1040;
+  --color-neon: #22d3ee;
+  --color-violet: #7c3aed;
+}
+
+@keyframes bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+@keyframes shake {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(3deg); }
+}
+
+html { color-scheme: dark; }
+
+body {
+  background:
+    radial-gradient(900px 500px at 85% -10%, rgba(124, 58, 237, 0.28), transparent 60%),
+    radial-gradient(700px 500px at -10% 30%, rgba(34, 211, 238, 0.12), transparent 60%),
+    #0b1020;
+  background-attachment: fixed;
+  color: #e6ecff;
+  font-family: var(--font-display), system-ui, sans-serif;
+  min-height: 100dvh;
+}
+
+:focus-visible {
+  outline: 2px solid #22d3ee;
+  outline-offset: 3px;
+  border-radius: 8px;
+}
+
+.glass {
+  background: rgba(18, 24, 51, 0.6);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(34, 211, 238, 0.22);
+  box-shadow: 0 0 0 1px rgba(124, 58, 237, 0.12), 0 8px 40px -12px rgba(34, 211, 238, 0.25);
+  border-radius: 1.25rem;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.6rem 1.25rem;
+  border-radius: 0.9rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  transition: transform 0.15s, box-shadow 0.15s, opacity 0.15s;
+  cursor: pointer;
+}
+.btn:active:not(:disabled) { transform: scale(0.97); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-primary {
+  background: linear-gradient(135deg, #22d3ee, #7c3aed);
+  color: #04101f;
+  box-shadow: 0 0 24px -4px rgba(34, 211, 238, 0.6);
+}
+.btn-primary:hover:not(:disabled) { box-shadow: 0 0 34px -2px rgba(124, 58, 237, 0.8); }
+.btn-ghost {
+  border: 1px solid rgba(34, 211, 238, 0.45);
+  color: #a5f3fc;
+  background: rgba(34, 211, 238, 0.06);
+}
+.btn-ghost:hover:not(:disabled) { background: rgba(34, 211, 238, 0.14); }
+
+.field {
+  width: 100%;
+  min-height: 46px;
+  padding: 0.6rem 0.9rem;
+  border-radius: 0.75rem;
+  background: rgba(5, 8, 22, 0.7);
+  border: 1px solid rgba(148, 163, 255, 0.3);
+  color: #f1f5ff;
+}
+.field::placeholder { color: #8b96c4; }
+.field:focus-visible { border-color: #22d3ee; outline-offset: 1px; }
+
+.mono { font-family: var(--font-mono), ui-monospace, monospace; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

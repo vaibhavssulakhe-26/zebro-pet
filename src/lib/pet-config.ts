@@ -1,0 +1,46 @@
+// Gameplay tuning. Everything the demo might want to tweak lives here.
+
+export const STAT_MAX = 100;
+export const START_STATS = { hunger: 80, energy: 90, happiness: 70 };
+
+// Points lost per real hour. hunger is "fullness": 100 = well fed.
+export const DECAY_PER_HOUR = { hunger: 5, energy: 3.5, happiness: 4 };
+
+// Set DECAY_SPEED=30 in env to watch the pet get grumpy in a couple of minutes.
+export const DECAY_SPEED = Number(process.env.DECAY_SPEED) > 0 ? Number(process.env.DECAY_SPEED) : 1;
+
+export type ActionType = "feed" | "charge" | "play";
+
+export const ACTIONS: Record<
+  ActionType,
+  { hunger: number; energy: number; happiness: number; xp: number }
+> = {
+  feed: { hunger: 25, energy: 0, happiness: 3, xp: 8 },
+  charge: { hunger: 0, energy: 30, happiness: 0, xp: 6 },
+  play: { hunger: -8, energy: -15, happiness: 20, xp: 12 },
+};
+
+// Refuse an action when the stat is already above/below these.
+export const LIMITS = {
+  feedMaxHunger: 90,
+  chargeMaxEnergy: 92,
+  playMinEnergy: 20,
+  playMinHunger: 12,
+};
+
+export const XP_PER_LEVEL = 40;
+
+// level thresholds for the three visual forms
+export const STAGES = [
+  { stage: 1, name: "Sprout", minLevel: 1 },
+  { stage: 2, name: "Spark", minLevel: 5 },
+  { stage: 3, name: "Prime", minLevel: 10 },
+] as const;
+
+export const MOOD_THRESHOLDS = { low: 30, high: 80 };
+
+export const PERSONALITIES = ["cheeky", "gentle", "curious", "dramatic"] as const;
+export type Personality = (typeof PERSONALITIES)[number];
+
+export const LEADERBOARD_SIZE = 20;
+export const NAME_MAX = 16;

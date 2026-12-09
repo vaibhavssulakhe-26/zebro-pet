@@ -1,0 +1,82 @@
+"use client";
+
+import { Bloom, EffectComposer } from "@react-three/postprocessing";
+import { Canvas } from "@react-three/fiber";
+import { Component, ReactNode, useEffect, useState } from "react";
+
+function webglAvailable() {
+  try {
+    const c = document.createElement("canvas");
+    return !!(window.WebGLRenderingContext && (c.getContext("webgl2") || c.getContext("webgl")));
+  } catch {
+    return false;
+  }
+}
+
+export function SceneLoader({ label = "Booting 3D scene" }: { label?: string }) {
+  return (
+    <div className="absolute inset-0 grid place-items-center" role="status" aria-live="polite">
+      <div className="flex flex-col items-center gap-3 text-sm text-cyan-200/80 font-mono">
+        <span className="h-10 w-10 rounded-full border-2 border-cyan-400/30 border-t-cyan-300 animate-spin motion-reduce:animate-none" />
+        {label}...
+      </div>
+    </div>
+  );
+}
+
+class Boundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch(err: unknown) {
+    console.warn("3D scene crashed, showing 2D fallback", err);
+  }
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
+}
+
+interface Props {
+  children: ReactNode;
+  fallback: ReactNode;
+  cameraZ?: number;
+}
+
+export default function SceneShell({ children, fallback, cameraZ = 7.4 }: Props) {
+  const [support, setSupport] = useState<boolean | null>(null);
+  const [ready, setReady] = useState(false);
+  const [lost, setLost] = useState(false);
+
+  useEffect(() => setSupport(webglAvailable()), []);
+
+  if (support === null) return <SceneLoader />;
+  if (!support || lost) return <>{fallback}</>;
+
+  return (
+    <Boundary fallback={fallback}>
+      {!ready && <SceneLoader />}
+      <Canvas
+        dpr={[1, 1.5]}
+        gl={{ antialias: false, alpha: true, powerPreference: "high-performance" }}
+        camera={{ position: [0, -0.3, cameraZ], fov: 35 }}
+        onCreated={({ gl }) => {
+          gl.domElement.addEventListener("webglcontextlost", (e) => {
+            e.preventDefault();
+            setLost(true);
+          });
+          setReady(true);
+        }}
+        style={{ touchAction: "pan-y" }}
+      >
+        <ambientLight intensity={0.55} />
+        <directionalLight position={[3, 4, 5]} intensity={1.6} color="#e0f2fe" />
+        <directionalLight position={[-4, 1, -2]} intensity={0.9} color="#7C3AED" />
+        {children}
+        <EffectComposer multisampling={0}>
+          <Bloom intensity={0.85} luminanceThreshold={0.55} luminanceSmoothing={0.2} mipmapBlur />
+        </EffectComposer>
+      </Canvas>
+    </Boundary>
+  );
+}
