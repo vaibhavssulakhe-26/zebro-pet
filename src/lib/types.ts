@@ -4,7 +4,7 @@ export type Mood = "hungry" | "tired" | "lonely" | "neutral" | "happy" | "ecstat
 
 export interface Activity {
   id: string;
-  actionType: "feed" | "charge" | "play";
+  actionType: "feed" | "charge" | "play" | "pet";
   createdAt: number;
 }
 

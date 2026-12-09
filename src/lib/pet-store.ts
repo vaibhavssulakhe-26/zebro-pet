@@ -1,7 +1,7 @@
 import { Timestamp } from "firebase-admin/firestore";
 import { db } from "./firebase-admin";
 import { HttpError } from "./api-helpers";
-import { ActionType, NAME_MAX, START_STATS, XP_PER_LEVEL } from "./pet-config";
+import { ActionType, FORAGE, NAME_MAX, PET_TOUCH, START_STATS, XP_PER_LEVEL } from "./pet-config";
 import { DEFAULT_LOOK, Look, PERSONALITIES, SpeciesId, parseLook, parseSpecies } from "./customize";
 import {
   ageLabel,
@@ -22,6 +22,9 @@ export interface PetDoc extends Stats {
   bodyColor?: string;
   eyeColor?: string;
   accessory?: string;
+  lastPetAt?: number;
+  forageWindowAt?: number;
+  forageCount?: number;
   lastUpdatedAt: Timestamp;
   createdAt: Timestamp;
 }
@@ -164,6 +167,61 @@ export async function careAction(uid: string, action: ActionType) {
   });
   const activities = await recentActivities(uid);
   return { ...out, view: toView(out.pet, out.now, activities) };
+}
+
+// Petting and picking flowers. Cooldowns and caps are enforced here, not in the browser.
+export async function touchPet(uid: string, kind: "pet" | "flower") {
+  const ref = petRef(uid);
+  const out = await db().runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) throw new HttpError(404, "No pet yet");
+    const pet = snap.data() as PetDoc;
+    const now = Date.now();
+    const stamp = Timestamp.fromMillis(now);
+    const decayed = applyDecay(pet, pet.lastUpdatedAt.toMillis(), now);
+    const base = { ...pet, ...decayed, lastUpdatedAt: stamp };
+
+    if (kind === "pet") {
+      if (now - (pet.lastPetAt ?? 0) < PET_TOUCH.cooldownMs) {
+        tx.update(ref, { ...decayed, lastUpdatedAt: stamp });
+        return { ok: false, message: "Aww, give me a second to enjoy that.", xpGained: 0, leveledUp: false, pet: base, now };
+      }
+      const experience = pet.experience + PET_TOUCH.xp;
+      const happiness = Math.min(100, decayed.happiness + PET_TOUCH.happiness);
+      const level = levelFromXp(experience);
+      tx.update(ref, { ...decayed, happiness, experience, level, lastPetAt: now, lastUpdatedAt: stamp });
+      tx.set(ref.collection("activities").doc(), { actionType: "pet", createdAt: stamp });
+      return {
+        ok: true,
+        message: "Purrrr... that feels nice!",
+        xpGained: PET_TOUCH.xp,
+        leveledUp: level > pet.level,
+        pet: { ...base, happiness, experience, level, lastPetAt: now },
+        now,
+      };
+    }
+
+    const fresh = now - (pet.forageWindowAt ?? 0) < FORAGE.windowMs;
+    const count = fresh ? (pet.forageCount ?? 0) : 0;
+    const windowAt = fresh ? pet.forageWindowAt! : now;
+    if (count >= FORAGE.perWindow) {
+      tx.update(ref, { ...decayed, lastUpdatedAt: stamp });
+      return { ok: false, message: "No more glowing flowers for now. They regrow soon.", xpGained: 0, leveledUp: false, pet: base, now };
+    }
+    const experience = pet.experience + FORAGE.xp;
+    const level = levelFromXp(experience);
+    tx.update(ref, { ...decayed, experience, level, forageCount: count + 1, forageWindowAt: windowAt, lastUpdatedAt: stamp });
+    return {
+      ok: true,
+      message: "A glowing flower! Tiny bit of XP.",
+      xpGained: FORAGE.xp,
+      leveledUp: level > pet.level,
+      pet: { ...base, experience, level },
+      now,
+    };
+  });
+  const activities = await recentActivities(uid);
+  return { ok: out.ok, message: out.message, xpGained: out.xpGained, leveledUp: out.leveledUp, pet: toView(out.pet as PetDoc, out.now, activities) };
 }
 
 export async function countActions(uid: string) {

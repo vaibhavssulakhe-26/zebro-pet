@@ -33,7 +33,7 @@ const MOOD_LABEL: Record<Pet["mood"], string> = {
   ecstatic: "Ecstatic",
 };
 
-const ACTION_LABEL = { feed: "Fed", charge: "Charged", play: "Played" } as const;
+const ACTION_LABEL = { feed: "Fed", charge: "Charged", play: "Played", pet: "Petted" } as const;
 
 function ago(ms: number | null) {
   if (!ms) return "never";
@@ -54,6 +54,7 @@ function Dashboard() {
   const [draft, setDraft] = useState<Look | null>(null);
   const [saving, setSaving] = useState(false);
   const daylight = useDaylight();
+  const sceneRef = useRef<HTMLDivElement>(null);
   const signalId = useRef(0);
 
   const fire = useCallback((type: JungleSignal["type"]) => {
@@ -126,6 +127,39 @@ function Dashboard() {
     }
   }, [draft]);
 
+  const touch = useCallback(
+    async (kind: "pet" | "flower") => {
+      try {
+        const r = await api<ActionResponse>("/api/pet/touch", { method: "POST", json: { kind } });
+        setPet(r.pet);
+        if (r.ok) {
+          if (kind === "pet") fire("pet");
+          setToast({ text: `${r.message}  +${r.xpGained} XP`, ok: true });
+          if (r.leveledUp) setTimeout(() => fire("levelup"), 900);
+        } else {
+          setToast({ text: r.message, ok: false });
+        }
+      } catch (e) {
+        setToast({ text: (e as Error).message, ok: false });
+      }
+    },
+    [fire],
+  );
+
+  // dropping a draggable item over the middle of the scene counts as "onto the pet"
+  const dropOnPet = useCallback(
+    (action: "feed" | "charge", point: { x: number; y: number }) => {
+      const box = sceneRef.current?.getBoundingClientRect();
+      if (!box) return;
+      const x = point.x - window.scrollX;
+      const y = point.y - window.scrollY;
+      const nearPet = Math.abs(x - (box.left + box.width / 2)) < box.width * 0.22 && y > box.top + box.height * 0.1 && y < box.bottom - box.height * 0.1;
+      if (nearPet) act(action);
+      else setToast({ text: "Drop it right onto your pet!", ok: false });
+    },
+    [act],
+  );
+
   const onVoice = useCallback(() => {
     fire("wake");
     setToast({ text: "I heard you!", ok: true });
@@ -170,7 +204,7 @@ function Dashboard() {
               {MOOD_LABEL[pet.mood]}
             </span>
           </div>
-          <div className="relative h-[420px] sm:h-[560px]">
+          <div ref={sceneRef} className="relative h-[420px] sm:h-[560px]">
             <JungleScene
               species={pet.species}
               look={draft ?? pet}
@@ -179,6 +213,11 @@ function Dashboard() {
               glow={glowLevel(pet.hunger, pet.energy, pet.happiness)}
               daylight={daylight}
               signal={signal}
+              onPet={() => touch("pet")}
+              onBowl={() => act("feed")}
+              onStation={() => act("charge")}
+              onBall={() => act("play")}
+              onFlower={() => touch("flower")}
             />
           </div>
           <AnimatePresence>
@@ -199,6 +238,33 @@ function Dashboard() {
           </AnimatePresence>
         </div>
 
+        <div className="glass flex items-center justify-between gap-3 p-3 text-sm">
+          <p className="text-slate-300">
+            Drag onto {pet.petName}:
+          </p>
+          <div className="flex gap-3">
+            {([
+              ["feed", "Food", "#86efac"],
+              ["charge", "Battery", "#fde047"],
+            ] as const).map(([id, label, color]) => (
+              <motion.div
+                key={id}
+                drag
+                dragSnapToOrigin
+                dragElastic={0.2}
+                whileDrag={{ scale: 1.2, zIndex: 40 }}
+                onDragEnd={(_, info) => dropOnPet(id, info.point)}
+                className="mono flex h-11 cursor-grab touch-none items-center rounded-xl border px-3 text-xs active:cursor-grabbing"
+                style={{ borderColor: color, color }}
+                role="img"
+                aria-label={`${label} (drag onto the pet, or use the ${label === "Food" ? "Feed" : "Charge"} button)`}
+              >
+                {label}
+              </motion.div>
+            ))}
+          </div>
+        </div>
+
         <div className="grid grid-cols-3 gap-3">
           {actions.map((a) => (
             <button key={a.id} className="btn btn-primary flex-col !gap-0 !py-3" disabled={!!busy} onClick={() => act(a.id)}>
@@ -206,6 +272,11 @@ function Dashboard() {
               <span className="mono text-[10px] font-normal opacity-70">{a.hint}</span>
             </button>
           ))}
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          <button className="btn btn-ghost !min-h-[40px] text-sm" onClick={() => touch("pet")}>Pet {pet.petName}</button>
+          <button className="btn btn-ghost !min-h-[40px] text-sm" onClick={() => touch("flower")}>Pick a glowing flower</button>
         </div>
 
         <div className="glass p-4">

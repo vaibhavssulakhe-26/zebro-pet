@@ -41,3 +41,7 @@ export const MOOD_THRESHOLDS = { low: 30, high: 80 };
 
 export const LEADERBOARD_SIZE = 20;
 export const NAME_MAX = 16;
+
+// Tap interactions
+export const PET_TOUCH = { cooldownMs: 15_000, happiness: 3, xp: 1 };
+export const FORAGE = { xp: 1, perWindow: 8, windowMs: 10 * 60_000 };
