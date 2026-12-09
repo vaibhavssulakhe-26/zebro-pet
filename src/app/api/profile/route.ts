@@ -17,7 +17,15 @@ export async function GET(req: Request) {
     return NextResponse.json({
       username: userSnap.get("username"),
       memberSince: userSnap.get("createdAt").toMillis(),
-      pet: view && { petName: view.petName, level: view.level, stageName: view.stageName },
+      pet: view && {
+        petName: view.petName,
+        level: view.level,
+        stageName: view.stageName,
+        personality: view.personality,
+        bodyColor: view.bodyColor,
+        eyeColor: view.eyeColor,
+        accessory: view.accessory,
+      },
       totalActions: counts.total,
       achievements: achievementsFor({
         ...counts,

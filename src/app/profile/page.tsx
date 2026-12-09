@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import PetBadge from "@/components/PetBadge";
 import ProtectedPage from "@/components/ProtectedPage";
 import { api } from "@/lib/api-client";
 
 interface Profile {
   username: string;
   memberSince: number;
-  pet: { petName: string; level: number; stageName: string } | null;
+  pet: { petName: string; level: number; stageName: string; personality: string; bodyColor: string; eyeColor: string; accessory: string } | null;
   totalActions: number;
   achievements: { id: string; title: string; desc: string; unlocked: boolean }[];
 }
@@ -26,6 +27,7 @@ function ProfileView() {
   const stats = [
     ["Pet", p.pet?.petName ?? "Not hatched"],
     ["Level", p.pet ? `${p.pet.level} (${p.pet.stageName})` : "-"],
+    ["Personality", p.pet?.personality ?? "-"],
     ["Care actions", String(p.totalActions)],
     ["Member since", new Date(p.memberSince).toLocaleDateString(undefined, { dateStyle: "medium" })],
   ];
@@ -35,11 +37,16 @@ function ProfileView() {
       <div className="glass p-6">
         <p className="mono text-xs text-neon">PROFILE</p>
         <h1 className="text-3xl font-bold">{p.username}</h1>
+        {p.pet && (
+          <div className="mt-3">
+            <PetBadge {...p.pet} />
+          </div>
+        )}
         <dl className="mt-5 grid grid-cols-2 gap-4">
           {stats.map(([k, v]) => (
             <div key={k}>
               <dt className="mono text-xs text-slate-400">{k}</dt>
-              <dd className="font-semibold">{v}</dd>
+              <dd className="font-semibold capitalize">{v}</dd>
             </div>
           ))}
         </dl>

@@ -3,12 +3,16 @@
 import { useEffect, useState } from "react";
 import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
+import PetBadge from "@/components/PetBadge";
 
 interface Row {
   rank: number;
   petName: string;
   happiness: number;
   level: number;
+  bodyColor: string;
+  eyeColor: string;
+  accessory: string;
 }
 
 export default function Leaderboard() {
@@ -47,7 +51,7 @@ export default function Leaderboard() {
                 {rows.map((r) => (
                   <tr key={r.rank} className="border-b border-white/5 last:border-0">
                     <td className={`mono px-4 py-3 ${r.rank <= 3 ? "text-neon" : "text-slate-400"}`}>{r.rank}</td>
-                    <td className="px-4 py-3 font-medium">{r.petName}</td>
+                    <td className="px-4 py-3"><div className="flex flex-wrap items-center gap-x-3 gap-y-1"><PetBadge {...r} /><span className="font-medium">{r.petName}</span></div></td>
                     <td className="mono px-4 py-3 text-right">{r.happiness}</td>
                     <td className="mono px-4 py-3 text-right">{r.level}</td>
                   </tr>

@@ -4,7 +4,7 @@ import { db } from "@/lib/firebase-admin";
 import { applyDecay, levelFromXp } from "@/lib/pet-engine";
 import { LEADERBOARD_SIZE } from "@/lib/pet-config";
 
-// public on purpose: only rank, name, happiness and level leave the server
+// public on purpose: rank, name, happiness, level and cosmetic look only
 export async function GET() {
   try {
     const snap = await db().collection("pets").limit(500).get();
@@ -20,6 +20,9 @@ export async function GET() {
         petName: p.petName as string,
         happiness: Math.round(stats.happiness),
         level: levelFromXp(p.experience ?? 0),
+        bodyColor: (p.bodyColor as string) ?? "midnight",
+        eyeColor: (p.eyeColor as string) ?? "cyan",
+        accessory: (p.accessory as string) ?? "none",
       };
     });
     rows.sort((a, b) => b.happiness - a.happiness || b.level - a.level);
