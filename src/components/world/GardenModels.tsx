@@ -37,17 +37,33 @@ const tmp = new THREE.Object3D();
 const m4 = new THREE.Matrix4();
 
 // Many copies of one model in a handful of draw calls (one InstancedMesh per sub-mesh).
-export function InstancedModel({ model, places, cast = false }: { model: ModelKey; places: Place[]; cast?: boolean }) {
+export function InstancedModel({ model, places, cast = false, leavesFrom }: { model: ModelKey; places: Place[]; cast?: boolean; leavesFrom?: ModelKey }) {
   const { scene } = useGLTF(DIR + FILES[model].file);
+  // optional: borrow the green leaf texture of another model (the plain bush ships with a red autumn one)
+  const donor = useGLTF(DIR + FILES[leavesFrom ?? model].file).scene;
   const parts = useMemo(() => {
     scene.updateMatrixWorld(true);
     const out: { geo: THREE.BufferGeometry; mat: THREE.Material; m: THREE.Matrix4 }[] = [];
     scene.traverse((o) => {
       const mesh = o as THREE.Mesh;
-      if (mesh.isMesh) out.push({ geo: mesh.geometry, mat: mesh.material as THREE.Material, m: mesh.matrixWorld.clone() });
+      if (!mesh.isMesh) return;
+      let mat = mesh.material as THREE.MeshStandardMaterial;
+      if (leavesFrom && /leaves/i.test(mat.name)) {
+        let map: THREE.Texture | null = null;
+        donor.traverse((o) => {
+          const dm = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+          if (!map && dm && /leaves/i.test(dm.name) && dm.map) map = dm.map;
+        });
+        if (map) {
+          mat = mat.clone();
+          mat.map = map;
+          mat.needsUpdate = true;
+        }
+      }
+      out.push({ geo: mesh.geometry, mat, m: mesh.matrixWorld.clone() });
     });
     return out;
-  }, [scene]);
+  }, [scene, donor, leavesFrom]);
   const refs = useRef<(THREE.InstancedMesh | null)[]>([]);
 
   useLayoutEffect(() => {

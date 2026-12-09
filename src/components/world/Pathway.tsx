@@ -153,7 +153,7 @@ export default function Pathway({ p, quality = "high" }: { p: Palette; quality?:
     const bush: Place[] = [];
     const bushF: Place[] = [];
     bushList.forEach((b, i) => {
-      const pl = { x: b.x, y: groundY(b.x, b.z), z: b.z, ry: i * 1.9, s: scaleTo("bush", 0.55 + b.s * 0.7) };
+      const pl = { x: b.x, y: groundY(b.x, b.z), z: b.z, ry: i * 1.9, s: scaleTo("bush", 0.5 + b.s * 0.55) };
       (i % 3 === 0 ? bushF : bush).push(pl);
     });
     const rock = rockList.map((o, i) => ({ x: o.x, y: groundY(o.x, o.z), z: o.z, ry: i * 1.3, s: scaleTo("rock", o.r * 2.2) }));
@@ -206,7 +206,7 @@ export default function Pathway({ p, quality = "high" }: { p: Palette; quality?:
       >
         <InstancedModel model="flower3" places={models.f3} />
         <InstancedModel model="flower4" places={models.f4} />
-        <InstancedModel model="bush" places={models.bush} />
+        <InstancedModel model="bush" leavesFrom="tree1" places={models.bush} />
         <InstancedModel model="bushFlowers" places={models.bushF} />
         <InstancedModel model="rock" places={models.rock} cast />
         <InstancedModel model="pebble" places={models.pebble} />
