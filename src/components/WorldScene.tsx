@@ -65,12 +65,12 @@ function ContactShadow({ pos, size, night }: { pos: React.RefObject<THREE.Vector
     const m = mesh.current;
     if (!m) return;
     const p = pos.current!;
-    m.position.set(p.x, walkY(p.x, p.z) + 0.03, p.z);
+    m.position.set(p.x, walkY(p.x, p.z) + 0.12, p.z); // above the flagstones so it never cuts through them
   });
   return (
     <mesh ref={mesh} rotation={[-Math.PI / 2, 0, 0]} renderOrder={1}>
       <planeGeometry args={[size, size]} />
-      <meshBasicMaterial map={tex} transparent depthWrite={false} opacity={0.55 + 0.25 * night} />
+      <meshBasicMaterial map={tex} transparent depthWrite={false} polygonOffset polygonOffsetFactor={-4} polygonOffsetUnits={-4} opacity={0.55 + 0.25 * night} />
     </mesh>
   );
 }
@@ -82,8 +82,11 @@ function Sun({ pos, intensity, shadows, color }: { pos: React.RefObject<THREE.Ve
     const l = light.current;
     if (!l) return;
     const p = pos.current!;
-    l.position.set(p.x + 6, p.y + 11, p.z + 5);
-    l.target.position.copy(p);
+    // snap to a coarse grid so the shadow map doesn't crawl (shimmer) as the pet walks
+    const sx = Math.round(p.x / 0.5) * 0.5;
+    const sz = Math.round(p.z / 0.5) * 0.5;
+    l.position.set(sx + 6, 11, sz + 5);
+    l.target.position.set(sx, 0, sz);
     l.target.updateMatrixWorld();
   });
   return (
@@ -100,7 +103,8 @@ function Sun({ pos, intensity, shadows, color }: { pos: React.RefObject<THREE.Ve
         shadow-camera-bottom={-9}
         shadow-camera-near={1}
         shadow-camera-far={30}
-        shadow-bias={-0.0004}
+        shadow-bias={-0.0006}
+        shadow-normalBias={0.05}
       />
       {light.current && <primitive object={light.current.target} />}
     </>

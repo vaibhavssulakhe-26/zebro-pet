@@ -30,7 +30,7 @@ export default function Terrain({ p, onGround }: { p: Palette; onGround?: (e: an
   useEffect(() => () => geo.dispose(), [geo]);
   return (
     <mesh geometry={geo} receiveShadow onClick={onGround} name="terrain">
-      <meshStandardMaterial vertexColors color={p.ground} emissive={p.ground} emissiveIntensity={0.35 * p.night} roughness={1} />
+      <meshStandardMaterial polygonOffset polygonOffsetFactor={2} polygonOffsetUnits={2} vertexColors color={p.ground} emissive={p.ground} emissiveIntensity={0.35 * p.night} roughness={1} />
     </mesh>
   );
 }

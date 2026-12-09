@@ -92,7 +92,7 @@ export default function SceneShell({ children, fallback, cameraZ = 7.4, night = 
         {bloom && (
           <EffectComposer multisampling={desktop ? 4 : 0}>
             <Bloom intensity={0.85} luminanceThreshold={bloomThreshold} luminanceSmoothing={0.2} mipmapBlur />
-            {desktop ? <Noise opacity={0.05} /> : <></>}
+            {desktop ? <Noise opacity={0.03} /> : <></>}
             {vignette ? <Vignette offset={0.3} darkness={0.55} /> : <></>}
           </EffectComposer>
         )}

@@ -212,7 +212,7 @@ function Swing({ onClick, calm }: { onClick?: () => void; calm: boolean }) {
 /* ---------------- pond: reflective water, lily pads, ripples ---------------- */
 function Pond({ p, quality, calm }: { p: Palette; quality: "high" | "low"; calm: boolean }) {
   const { x, z, r } = GARDEN.pond;
-  const y = groundY(x, z) + 0.04;
+  const y = groundY(x, z) + 0.09;
   const pads = useRef<THREE.InstancedMesh>(null);
   const ripples = useRef<(THREE.Mesh | null)[]>([]);
   const sparkle = useRef<THREE.InstancedMesh>(null);
@@ -258,7 +258,7 @@ function Pond({ p, quality, calm }: { p: Palette; quality: "high" | "low"; calm:
       {/* stone rim */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]}>
         <ringGeometry args={[r - 0.05, r + 0.35, 40]} />
-        <meshStandardMaterial color="#77748a" roughness={1} />
+        <meshStandardMaterial color="#77748a" roughness={1} polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2} />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <circleGeometry args={[r, 48]} />

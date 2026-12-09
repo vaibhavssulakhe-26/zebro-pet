@@ -166,7 +166,7 @@ export default function Pathway({ p, quality = "high" }: { p: Palette; quality?:
   }, [flowerList, bushList, rockList, stoneList]);
   return (
     <group>
-      <instancedMesh ref={stones} args={[undefined, undefined, stoneList.length]} receiveShadow castShadow frustumCulled={false}>
+      <instancedMesh ref={stones} args={[undefined, undefined, stoneList.length]} receiveShadow frustumCulled={false}>
         <icosahedronGeometry args={[1, 1]} />
         <meshStandardMaterial flatShading roughness={0.95} emissive="#2a2a55" emissiveIntensity={0.25 * p.night} />
       </instancedMesh>
