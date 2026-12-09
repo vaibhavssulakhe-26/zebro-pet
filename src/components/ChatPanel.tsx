@@ -28,7 +28,7 @@ export default function ChatPanel({ petName, msgs, busy, error, onSend }: Props)
   }
 
   return (
-    <section className="glass flex h-[420px] flex-col p-4" aria-label={`Chat with ${petName}`}>
+    <section className="glass flex h-[min(420px,58dvh)] flex-col p-4" aria-label={`Chat with ${petName}`}>
       <h2 className="mb-3 font-semibold">Your pet wants to talk!</h2>
       <div className="flex-1 space-y-2 overflow-y-auto pr-1" aria-live="polite">
         {msgs.length === 0 && (

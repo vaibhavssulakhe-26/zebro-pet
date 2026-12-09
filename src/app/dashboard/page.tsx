@@ -76,6 +76,7 @@ function Dashboard() {
   const [status, setStatus] = useState("resting");
   const [lastReply, setLastReply] = useState("");
   const cmdId = useRef(0);
+  const [chatOpen, setChatOpen] = useState(false);
   const voiceRef = useRef<ReturnType<typeof usePetVoice> | null>(null);
   const sendRef = useRef<(t: string) => void>(() => {});
 
@@ -241,150 +242,157 @@ function Dashboard() {
     { id: "play", label: "Play", hint: "-energy, +happy" },
   ] as const;
 
+  const hud = [
+    { label: "Fullness", v: pet.hunger, c: "#22D3EE" },
+    { label: "Energy", v: pet.energy, c: "#A78BFA" },
+    { label: "Happy", v: pet.happiness, c: "#F472B6" },
+    { label: "XP", v: Math.round((pet.xpIntoLevel / pet.xpPerLevel) * 100), c: "#FBBF24", text: `${pet.xpIntoLevel}/${pet.xpPerLevel}` },
+  ];
+
   return (
-    <div className="grid gap-5 lg:grid-cols-[1.2fr_1fr]">
-      <section className="space-y-5">
-        <div className="glass relative overflow-hidden">
-          <div className="flex items-start justify-between p-4">
-            <div className="flex items-center gap-3">
-              <PetArt species={pet.species} eyeColor={pet.eyeColor} className="h-12 w-12" />
-              <div>
-              <h1 className="text-2xl font-bold">{pet.petName}</h1>
-              <p className="mono text-xs text-slate-300">
-                {pet.species ? `${pet.species} · ` : ""}Lv {pet.level} · {pet.stageName} form · {pet.personality}
-              </p>
+    <div className="-mx-4 space-y-4 sm:mx-0">
+      <div className="glass relative overflow-hidden !rounded-none sm:!rounded-3xl">
+        <div ref={sceneRef} className="relative h-[78dvh] min-h-[540px] sm:h-[80dvh]">
+            {species ? (
+                  <>
+                    <WorldScene
+                      species={species}
+                      look={draft ?? pet}
+                      mood={pet.mood}
+                      stage={pet.stage}
+                      glow={glowLevel(pet.hunger, pet.energy, pet.happiness)}
+                      daylight={daylight}
+                      command={command}
+                      voice={voicePhase}
+                      mouth={voice.mouth}
+                      cameraMode={cameraMode}
+                      onPet={() => touch("pet")}
+                      onBowl={() => act("feed")}
+                      onStation={() => act("charge")}
+                      onBall={() => act("play")}
+                      onStatus={setStatus}
+                    />
+                    <PetOverlay
+                      petName={pet.petName}
+                      status={status}
+                      listening={voice.listening}
+                      speaking={voice.speaking}
+                      thinking={chat.busy}
+                      level={voice.level}
+                      voiceOn={voice.voiceOn}
+                      sttOk={voice.sttOk}
+                      voiceError={voice.error}
+                      cameraMode={cameraMode}
+                      lastReply={lastReply}
+                      onMic={() => (voice.listening ? voice.stop() : voice.start())}
+                      onVoiceToggle={() => {
+                        if (voice.voiceOn) voice.stopSpeaking();
+                        voice.setVoiceOn(!voice.voiceOn);
+                      }}
+                      onCamera={() => setCameraMode((m) => (m === "follow" ? "free" : "follow"))}
+                      onCommand={(c) => runCommand(c)}
+                      onSend={chat.send}
+                    />
+                  </>
+                ) : (
+                  <JungleScene
+                    species={pet.species}
+                    look={draft ?? pet}
+                    mood={pet.mood}
+                    stage={pet.stage}
+                    glow={glowLevel(pet.hunger, pet.energy, pet.happiness)}
+                    daylight={daylight}
+                    signal={signal}
+                    onPet={() => touch("pet")}
+                    onBowl={() => act("feed")}
+                    onStation={() => act("charge")}
+                    onBall={() => act("play")}
+                    onFlower={() => touch("flower")}
+                  />
+                )}
+    
+          {/* game-style HUD */}
+          <div className="pointer-events-none absolute left-3 top-3 w-[min(19rem,calc(100%-9rem))] space-y-2 sm:w-72">
+            <div className="flex items-center gap-2 rounded-2xl border border-neon/30 bg-ink/70 p-2 backdrop-blur">
+              <PetArt species={pet.species} eyeColor={pet.eyeColor} className="h-9 w-9" />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-bold leading-tight">{pet.petName}</p>
+                <p className="mono truncate text-[10px] text-slate-300">Lv {pet.level} · {pet.stageName} · {MOOD_LABEL[pet.mood]}</p>
               </div>
             </div>
-            <span
-              className={`mono rounded-full border px-3 py-1 text-xs ${
-                ["hungry", "tired", "lonely"].includes(pet.mood)
-                  ? "border-amber-300/50 text-amber-200"
-                  : "border-neon/50 text-neon"
-              }`}
-            >
-              {MOOD_LABEL[pet.mood]}
-            </span>
-          </div>
-          <div ref={sceneRef} className="relative h-[480px] sm:h-[640px]">
-            {species ? (
-              <>
-                <WorldScene
-                  species={species}
-                  look={draft ?? pet}
-                  mood={pet.mood}
-                  stage={pet.stage}
-                  glow={glowLevel(pet.hunger, pet.energy, pet.happiness)}
-                  daylight={daylight}
-                  command={command}
-                  voice={voicePhase}
-                  mouth={voice.mouth}
-                  cameraMode={cameraMode}
-                  onPet={() => touch("pet")}
-                  onBowl={() => act("feed")}
-                  onStation={() => act("charge")}
-                  onBall={() => act("play")}
-                  onStatus={setStatus}
-                />
-                <PetOverlay
-                  petName={pet.petName}
-                  status={status}
-                  listening={voice.listening}
-                  speaking={voice.speaking}
-                  thinking={chat.busy}
-                  level={voice.level}
-                  voiceOn={voice.voiceOn}
-                  sttOk={voice.sttOk}
-                  voiceError={voice.error}
-                  cameraMode={cameraMode}
-                  lastReply={lastReply}
-                  onMic={() => (voice.listening ? voice.stop() : voice.start())}
-                  onVoiceToggle={() => {
-                    if (voice.voiceOn) voice.stopSpeaking();
-                    voice.setVoiceOn(!voice.voiceOn);
-                  }}
-                  onCamera={() => setCameraMode((m) => (m === "follow" ? "free" : "follow"))}
-                  onCommand={(c) => runCommand(c)}
-                  onSend={chat.send}
-                />
-              </>
-            ) : (
-              <JungleScene
-                species={pet.species}
-                look={draft ?? pet}
-                mood={pet.mood}
-                stage={pet.stage}
-                glow={glowLevel(pet.hunger, pet.energy, pet.happiness)}
-                daylight={daylight}
-                signal={signal}
-                onPet={() => touch("pet")}
-                onBowl={() => act("feed")}
-                onStation={() => act("charge")}
-                onBall={() => act("play")}
-                onFlower={() => touch("flower")}
-              />
-            )}
-          </div>
-          <AnimatePresence>
-            {evolved && (
-              <motion.div
-                key="evolve"
-                role="status"
-                initial={{ opacity: 0, scale: 0.6 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0 }}
-                className="pointer-events-none absolute inset-0 grid place-items-center bg-gradient-to-b from-violet/40 to-transparent text-center"
-              >
-                <div>
-                  <p className="mono text-xs uppercase tracking-[0.3em] text-neon">Evolution</p>
-                  <p className="text-4xl font-bold sm:text-5xl">{pet.petName} became {evolved}!</p>
+            <div className="grid grid-cols-2 gap-1.5">
+              {hud.map((h) => (
+                <div key={h.label} className="rounded-xl border border-white/15 bg-ink/70 px-2 py-1.5 backdrop-blur" role="progressbar" aria-label={h.label} aria-valuenow={h.v} aria-valuemin={0} aria-valuemax={100}>
+                  <div className="mono flex justify-between text-[10px] text-slate-300">
+                    <span>{h.label}</span>
+                    <span className={h.v < 30 && h.label !== "XP" ? "text-rose-300" : ""}>{h.text ?? h.v}</span>
+                  </div>
+                  <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/10">
+                    <div className="h-full rounded-full transition-[width] duration-700" style={{ width: `${h.v}%`, background: h.c, boxShadow: `0 0 8px ${h.c}` }} />
+                  </div>
                 </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-          <AnimatePresence>
-            {toast && (
-              <motion.p
-                key={toast.text}
-                role="status"
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0 }}
-                className={`absolute inset-x-4 bottom-4 rounded-xl border px-4 py-2 text-center text-sm backdrop-blur ${
-                  toast.ok ? "border-neon/50 bg-ink/80 text-cyan-100" : "border-amber-300/50 bg-ink/80 text-amber-100"
-                }`}
-              >
-                {toast.text}
-              </motion.p>
-            )}
-          </AnimatePresence>
-        </div>
-
-        <div className="glass flex items-center justify-between gap-3 p-3 text-sm">
-          <p className="text-slate-300">
-            Drag onto {pet.petName}:
-          </p>
-          <div className="flex gap-3">
-            {([
-              ["feed", "Food", "#86efac"],
-              ["charge", "Battery", "#fde047"],
-            ] as const).map(([id, label, color]) => (
-              <motion.div
-                key={id}
-                drag
-                dragSnapToOrigin
-                dragElastic={0.2}
-                whileDrag={{ scale: 1.2, zIndex: 40 }}
-                onDragEnd={(_, info) => dropOnPet(id, info.point)}
-                className="mono flex h-11 cursor-grab touch-none items-center rounded-xl border px-3 text-xs active:cursor-grabbing"
-                style={{ borderColor: color, color }}
-                role="img"
-                aria-label={`${label} (drag onto the pet, or use the ${label === "Food" ? "Feed" : "Charge"} button)`}
-              >
-                {label}
-              </motion.div>
-            ))}
+              ))}
+            </div>
           </div>
+
+          <button
+            className="btn btn-primary absolute bottom-[8.5rem] right-3 !min-h-[40px] !px-4 text-sm sm:bottom-[9.5rem]"
+            onClick={() => setChatOpen((o) => !o)}
+            aria-expanded={chatOpen}
+          >
+            {chatOpen ? "Close chat" : "Chat"}
+          </button>
+
+          <AnimatePresence>
+            {chatOpen && (
+              <motion.div
+                key="chat"
+                initial={{ y: "100%" }}
+                animate={{ y: 0 }}
+                exit={{ y: "100%" }}
+                transition={{ type: "spring", stiffness: 220, damping: 28 }}
+                className="absolute inset-x-0 bottom-0 z-20 max-h-[75%] bg-ink/90 p-3 backdrop-blur-md sm:left-auto sm:right-3 sm:w-[26rem] sm:rounded-t-2xl"
+              >
+                <ChatPanel petName={pet.petName} msgs={chat.msgs} busy={chat.busy} error={chat.error} onSend={chat.send} />
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          <AnimatePresence>
+              {evolved && (
+                <motion.div
+                  key="evolve"
+                  role="status"
+                  initial={{ opacity: 0, scale: 0.6 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="pointer-events-none absolute inset-0 grid place-items-center bg-gradient-to-b from-violet/40 to-transparent text-center"
+                >
+                  <div>
+                    <p className="mono text-xs uppercase tracking-[0.3em] text-neon">Evolution</p>
+                    <p className="text-4xl font-bold sm:text-5xl">{pet.petName} became {evolved}!</p>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+            <AnimatePresence>
+              {toast && (
+                <motion.p
+                  key={toast.text}
+                  role="status"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  className={`absolute inset-x-4 bottom-4 rounded-xl border px-4 py-2 text-center text-sm backdrop-blur ${
+                    toast.ok ? "border-neon/50 bg-ink/80 text-cyan-100" : "border-amber-300/50 bg-ink/80 text-amber-100"
+                  }`}
+                >
+                  {toast.text}
+                </motion.p>
+              )}
+            </AnimatePresence>
         </div>
+      </div>
 
         <div className="grid grid-cols-3 gap-3">
           {actions.map((a) => (
@@ -395,75 +403,82 @@ function Dashboard() {
           ))}
         </div>
 
-        <div className="flex flex-wrap gap-2">
-          <button className="btn btn-ghost !min-h-[40px] text-sm" onClick={() => touch("pet")}>Pet {pet.petName}</button>
-          <button className="btn btn-ghost !min-h-[40px] text-sm" onClick={() => touch("flower")}>Pick a glowing flower</button>
-          <SoundToggle />
-        </div>
 
-        <div className="glass p-4">
-          {draft ? (
-            <div className="space-y-4">
-              <h2 className="text-sm font-semibold">Customize {pet.petName}</h2>
-              <Customizer look={draft} onLook={setDraft} />
-              <div className="flex gap-2">
-                <button className="btn btn-primary" onClick={saveLook} disabled={saving}>{saving ? "Saving..." : "Save look"}</button>
-                <button className="btn btn-ghost" onClick={() => setDraft(null)} disabled={saving}>Cancel</button>
-              </div>
-            </div>
-          ) : (
-            <button
-              className="btn btn-ghost w-full"
-              onClick={() => setDraft({ bodyColor: pet.bodyColor, eyeColor: pet.eyeColor, accessory: pet.accessory })}
-            >
-              Customize
-            </button>
-          )}
-        </div>
-
-        <SenseControls onShake={() => act("play")} onVoice={onVoice} />
-      </section>
-
-      <section className="space-y-5">
-        <div className="glass space-y-4 p-5">
-          <StatBar label="Fullness" value={pet.hunger} color="#22D3EE" hint="Drops as time passes. Feed to refill." />
-          <StatBar label="Energy" value={pet.energy} color="#A78BFA" hint="Charge to refill. Playing uses some." />
-          <StatBar label="Happiness" value={pet.happiness} color="#F472B6" hint="Play and care keep it up." />
-          <div className="pt-1">
-            <div className="mb-1 flex justify-between text-sm">
-              <span className="font-medium">XP</span>
-              <span className="mono text-xs text-slate-300">
-                {pet.xpIntoLevel}/{pet.xpPerLevel}
-              </span>
-            </div>
-            <div className="h-2 overflow-hidden rounded-full bg-white/10">
-              <div className="h-full rounded-full bg-gradient-to-r from-neon to-violet" style={{ width: `${(pet.xpIntoLevel / pet.xpPerLevel) * 100}%` }} />
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div className="space-y-4">
+        <div className="glass flex items-center justify-between gap-3 p-3 text-sm">
+            <p className="text-slate-300">
+              Drag onto {pet.petName}:
+            </p>
+            <div className="flex gap-3">
+              {([
+                ["feed", "Food", "#86efac"],
+                ["charge", "Battery", "#fde047"],
+              ] as const).map(([id, label, color]) => (
+                <motion.div
+                  key={id}
+                  drag
+                  dragSnapToOrigin
+                  dragElastic={0.2}
+                  whileDrag={{ scale: 1.2, zIndex: 40 }}
+                  onDragEnd={(_, info) => dropOnPet(id, info.point)}
+                  className="mono flex h-11 cursor-grab touch-none items-center rounded-xl border px-3 text-xs active:cursor-grabbing"
+                  style={{ borderColor: color, color }}
+                  role="img"
+                  aria-label={`${label} (drag onto the pet, or use the ${label === "Food" ? "Feed" : "Charge"} button)`}
+                >
+                  {label}
+                </motion.div>
+              ))}
             </div>
           </div>
-          <dl className="mono grid grid-cols-2 gap-2 border-t border-white/10 pt-3 text-xs text-slate-300">
-            <div><dt className="text-slate-500">Age</dt><dd>{pet.age}</dd></div>
-            <div><dt className="text-slate-500">Last interaction</dt><dd>{ago(pet.lastInteractionAt)}</dd></div>
-          </dl>
-        </div>
-
-        <ChatPanel petName={pet.petName} msgs={chat.msgs} busy={chat.busy} error={chat.error} onSend={chat.send} />
-
+  
+          <div className="flex flex-wrap gap-2">
+            <button className="btn btn-ghost !min-h-[40px] text-sm" onClick={() => touch("pet")}>Pet {pet.petName}</button>
+            <button className="btn btn-ghost !min-h-[40px] text-sm" onClick={() => touch("flower")}>Pick a glowing flower</button>
+            <SoundToggle />
+          </div>
+  
+          <div className="glass p-4">
+            {draft ? (
+              <div className="space-y-4">
+                <h2 className="text-sm font-semibold">Customize {pet.petName}</h2>
+                <Customizer look={draft} onLook={setDraft} />
+                <div className="flex gap-2">
+                  <button className="btn btn-primary" onClick={saveLook} disabled={saving}>{saving ? "Saving..." : "Save look"}</button>
+                  <button className="btn btn-ghost" onClick={() => setDraft(null)} disabled={saving}>Cancel</button>
+                </div>
+              </div>
+            ) : (
+              <button
+                className="btn btn-ghost w-full"
+                onClick={() => setDraft({ bodyColor: pet.bodyColor, eyeColor: pet.eyeColor, accessory: pet.accessory })}
+              >
+                Customize
+              </button>
+            )}
+          </div>
+  
+          <SenseControls onShake={() => act("play")} onVoice={onVoice} />
+          </div>
+        <div className="space-y-4">
         <div className="glass p-5">
-          <h2 className="mb-2 text-sm font-semibold">Recent activity</h2>
-          {pet.activities.length === 0 ? (
-            <p className="text-sm text-slate-400">Nothing yet. Try feeding {pet.petName}.</p>
-          ) : (
-            <ul className="mono space-y-1 text-xs text-slate-300">
-              {pet.activities.slice(0, 6).map((a) => (
-                <li key={a.id} className="flex justify-between">
-                  <span>{ACTION_LABEL[a.actionType] ?? a.actionType}</span>
-                  <span className="text-slate-500">{ago(a.createdAt)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </section>
+            <h2 className="mb-2 text-sm font-semibold">Recent activity</h2>
+            {pet.activities.length === 0 ? (
+              <p className="text-sm text-slate-400">Nothing yet. Try feeding {pet.petName}.</p>
+            ) : (
+              <ul className="mono space-y-1 text-xs text-slate-300">
+                {pet.activities.slice(0, 6).map((a) => (
+                  <li key={a.id} className="flex justify-between">
+                    <span>{ACTION_LABEL[a.actionType] ?? a.actionType}</span>
+                    <span className="text-slate-500">{ago(a.createdAt)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          </div>
+      </div>
     </div>
   );
 }

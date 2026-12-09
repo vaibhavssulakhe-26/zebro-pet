@@ -108,7 +108,7 @@ function World(props: Props & { quality: "high" | "low"; calm: boolean }) {
   const inbox = useRef<Inbox>([]);
   const marker = useRef<THREE.Group>(null);
   const ballRef = useRef<THREE.Group>(null);
-  const controls = useRef<CameraControls>({ yaw: 0, pitch: hero ? 0.22 : 0.4, dist: hero ? 6.5 : 7.5, freeTarget: new THREE.Vector3() });
+  const controls = useRef<CameraControls>({ yaw: 0, pitch: hero ? 0.22 : 0.3, dist: hero ? 6.5 : 4.8, freeTarget: new THREE.Vector3() });
   const petPos = state.current.pos;
   const petPosRef = useRef(petPos);
 
@@ -127,7 +127,8 @@ function World(props: Props & { quality: "high" | "low"; calm: boolean }) {
       <ambientLight intensity={p.ambient} color={p.ambientColor} />
       <hemisphereLight args={["#bfe9ff", "#2a3a2a", 0.25 + 0.35 * (1 - p.night)]} />
       <Sun pos={petPosRef} intensity={p.sun} shadows={quality === "high"} />
-      <directionalLight position={[-5, 6, -4]} intensity={p.moon} color="#8b5cf6" />
+      <directionalLight position={[-5, 6, -4]} intensity={p.moon + 0.35} color="#8b5cf6" />
+      <pointLight position={[0, 3, 6]} intensity={14} distance={22} color="#7dd3fc" />
 
       <Terrain p={p} onGround={onGround as never} />
       <Pathway p={p} quality={quality} />
@@ -195,7 +196,7 @@ export default function WorldScene(props: Props) {
         night={false}
         shadows={quality === "high"}
         bloom={quality === "high"}
-        bloomThreshold={0.85}
+        bloomThreshold={0.7}
         cameraPos={[0, 4, 14]}
         fov={45}
         touchAction="none"
