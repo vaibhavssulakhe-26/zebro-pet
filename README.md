@@ -26,7 +26,7 @@ How Zebro Pet answers it:
 - **Talk to it.** Mic (after a click) -> browser speech recognition -> `/api/chat` (Groq, server-side) -> spoken reply with lip-sync. Commands (*come here, let's go for a walk, stop, follow me, sit, jump, let's play, go to sleep*) run through a local matcher, plus an optional model-suggested action that the server validates against a whitelist.
 - **/play.** Explore the garden and nearby woods for 60 seconds with WASD or the joystick, collecting fireflies and fruit and avoiding dark blobs. The server recomputes the score, caps it, and adds happiness and XP.
 - **Sound, no music.** All generated with WebAudio: wind, water, birds, crickets, frog, rustles, footsteps, feed / charge / collect effects and a soft pet voice blip. Muted by default, nothing plays before a click, with a toggle and volume slider.
-- **Everything else:** hatch + customiser, real-time server decay, leaderboard (podium), profile, achievements. 2D fallback when WebGL fails, reduced-motion support, DPR capped at 1.5, 400px layout.
+- **Everything else:** hatch with a personality pick, real-time server decay, leaderboard (podium), profile, achievements. a short text message when WebGL fails (no flat images anywhere), reduced-motion support, DPR up to 2 on desktop and 1.5 on mobile, 400px layout.
 
 Live: https://zebro-pet.vercel.app
 
@@ -122,3 +122,22 @@ Gameplay numbers live in `src/lib/pet-config.ts`: decay per hour, action effects
 | `POST /api/play/finish` | token | submit counts; server validates, caps and rewards |
 | `GET /api/profile` | token | username, totals, achievements |
 | `GET /api/leaderboard` | public | rank, pet name, species, owner username, stage, happiness, level, cosmetic look |
+
+
+## 3D only, rendering and assets
+
+Every place a pet appears is real 3D: the landing trail, login/sign-up (the panda waits by the cottage door and reacts to typing, wrong passwords and success), hatch (egg on a pedestal, the panda emerges), dashboard, `/play`, leaderboard podium and rows (small live canvases that only exist while visible), and the profile turntable. If WebGL is missing you get a short text message, never a picture. The pet is a robot panda only; `npm run migrate:panda` converts any saved pet to it.
+
+Render pipeline: ACES filmic tone mapping and sRGB output, PBR materials, image-based lighting, 2048 shadow maps (desktop), MSAA 4 + bloom + vignette + film grain on desktop, DPR up to 2 on desktop and 1.5 on mobile. No depth of field or blur.
+
+Drop-in assets (all optional; the app works without them and says so on screen):
+
+| File | Used for |
+| --- | --- |
+| `public/models/panda.glb` | the pet (clips named like idle / walk / sit / sleep / run are played with crossfades) |
+| `public/hdri/sky.hdr` | environment lighting and reflections (a built-in studio environment is used if absent) |
+| `public/models/garden/*.glb` | not wired in yet, the garden is built from code |
+
+## Credits
+
+No third-party models, textures, HDRIs, audio or art are shipped. The panda, garden, sky, water and every sound effect are generated in code. When you add `panda.glb`, `sky.hdr` or garden models, list each file's source and license here.

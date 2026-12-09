@@ -2,10 +2,14 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FormEvent, useEffect, useState } from "react";
+import dynamic from "next/dynamic";
+import { FormEvent, useEffect, useRef, useState } from "react";
+import type { AuthReaction } from "./AuthScene";
 import { friendlyAuthError, useAuth } from "@/lib/auth-context";
 import { emailOk, passwordProblem, usernameOk } from "@/lib/validation";
 import Navbar from "./Navbar";
+
+const AuthScene = dynamic(() => import("./AuthScene"), { ssr: false });
 
 export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const isSignup = mode === "signup";
@@ -16,6 +20,8 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const reaction = useRef<AuthReaction>({ type: "idle", id: 0 });
+  const react = (type: AuthReaction["type"]) => (reaction.current = { type, id: reaction.current.id + 1 });
 
   useEffect(() => {
     if (ready && user && !busy) router.replace("/dashboard");
@@ -38,8 +44,25 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
     try {
       if (isSignup) await signup(email, password, username);
       else await login(email, password);
-      router.replace("/dashboard");
+      react("success");
+      setTimeout(() => router.replace("/dashboard"), 1100);
     } catch (err) {
+      react("error");
+      setError(friendlyAuthError(err));
+      setBusy(false);
+    }
+  }
+
+  // for judges: sign in with the seeded demo account
+  async function demo() {
+    setError("");
+    setBusy(true);
+    try {
+      await login("demo@zebro.pet", "Demo@1234");
+      react("success");
+      setTimeout(() => router.replace("/dashboard"), 1100);
+    } catch (err) {
+      react("error");
       setError(friendlyAuthError(err));
       setBusy(false);
     }
@@ -47,9 +70,10 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
 
   return (
     <>
+      <AuthScene reaction={reaction} />
       <Navbar />
-      <main id="main" className="mx-auto grid max-w-md px-4 py-10">
-        <form onSubmit={submit} className="glass space-y-4 p-6" noValidate>
+      <main id="main" className="relative z-10 mx-auto grid max-w-md px-4 py-10 sm:ml-[8vw] sm:mr-auto">
+        <form onSubmit={submit} className="glass space-y-4 bg-ink/65 p-6 backdrop-blur-md" noValidate>
           <h1 className="text-2xl font-bold">{isSignup ? "Create your account" : "Welcome back"}</h1>
           <p className="text-sm text-slate-300">
             {isSignup ? "One account, one robot friend." : "Your pet has been waiting for you."}
@@ -57,12 +81,12 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
 
           <label className="block text-sm">
             Email
-            <input className="field mt-1" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            <input className="field mt-1" type="email" autoComplete="email" value={email} onChange={(e) => (setEmail(e.target.value), react("typing"))} required />
           </label>
           {isSignup && (
             <label className="block text-sm">
               Username
-              <input className="field mt-1" autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} maxLength={20} required />
+              <input className="field mt-1" autoComplete="username" value={username} onChange={(e) => (setUsername(e.target.value), react("typing"))} maxLength={20} required />
             </label>
           )}
           <label className="block text-sm">
@@ -72,7 +96,7 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
               type="password"
               autoComplete={isSignup ? "new-password" : "current-password"}
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => (setPassword(e.target.value), react("typing"))}
               aria-describedby="pw-help"
               required
             />
@@ -92,6 +116,11 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
           <button className="btn btn-primary w-full" disabled={busy}>
             {busy ? "One moment..." : isSignup ? "Sign up" : "Log in"}
           </button>
+          {!isSignup && (
+            <button type="button" className="btn btn-ghost w-full" onClick={demo} disabled={busy}>
+              Use the demo login (for judges)
+            </button>
+          )}
           <p className="text-center text-sm text-slate-300">
             {isSignup ? "Already have an account? " : "New here? "}
             <Link href={isSignup ? "/login" : "/signup"} className="text-neon underline underline-offset-4">

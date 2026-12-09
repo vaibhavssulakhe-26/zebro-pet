@@ -17,7 +17,7 @@ const TRAIL_M = 62; // approximate path length in metres, for the distance count
 
 const STAGES = [
   { title: "Meet the pet", kind: "Signboard", body: "Meet your robot panda: its own look, voice and personality, and it remembers how you treat it." },
-  { title: "Hatch and customise", kind: "Stone tablet", body: "Crack a glowing egg, choose body colour, eye glow and an accessory, then give your pet a name." },
+  { title: "Hatch and customise", kind: "Stone tablet", body: "Crack a glowing egg on its pedestal, watch the panda emerge, then give it a name and a personality." },
   { title: "Real-time needs", kind: "Banner", body: "Hunger, energy and mood keep changing on our servers while you are away. Come back to a pet with opinions." },
   { title: "Chat with your pet", kind: "Signboard", body: "Talk or type. Say \"come here\" or \"let's go for a walk\" and it really does it, answering in its own voice." },
   { title: "Play and explore", kind: "Stone tablet", body: "Feed, charge and play, then dash through the jungle for 60 seconds collecting fireflies and dodging glitches." },

@@ -218,6 +218,11 @@ export default function Quadruped({ spec, slots, state, eyeColor, glowColor, nig
       if (leg.side === "rear") fW = fW * (1 - a.sit) + legs.L1 * 0.55 * a.sit;
       if (leg.side === "front") fW = fW * (1 - a.sleep) + legs.L1 * 0.5 * a.sleep;
       dW -= tuck * 0.3;
+      if (leg.key === "FL" && shotOn && a.shotType === "wave") {
+        // raise a front paw and wave it
+        dW -= 0.3 * Math.sin(Math.min(1, sp * 6) * Math.PI / 2) * (sp < 0.9 ? 1 : (1 - sp) * 10);
+        fW += 0.22 + Math.sin(sp * Math.PI * 12) * 0.16;
+      }
       dW = Math.max(dW, 0.05);
       // world -> body frame (undo the body's pitch)
       const yW = -dW;

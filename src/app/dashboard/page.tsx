@@ -64,6 +64,8 @@ function Dashboard() {
   const [status, setStatus] = useState("resting");
   const [lastReply, setLastReply] = useState("");
   const cmdId = useRef(0);
+  const [away, setAway] = useState("");
+  const awayShown = useRef(false);
   const [chatOpen, setChatOpen] = useState(false);
   const voiceRef = useRef<ReturnType<typeof usePetVoice> | null>(null);
   const sendRef = useRef<(t: string) => void>(() => {});
@@ -85,6 +87,29 @@ function Dashboard() {
   const voice = usePetVoice(species, (text) => sendRef.current(text));
   voiceRef.current = voice;
   const voicePhase = voice.listening ? "listening" : chat.busy ? "thinking" : voice.speaking ? "speaking" : "idle";
+
+  useEffect(() => {
+    const onBye = () => setCommand({ name: "wave", id: ++cmdId.current });
+    window.addEventListener("zebro:farewell", onBye);
+    return () => window.removeEventListener("zebro:farewell", onBye);
+  }, []);
+
+  // "While you were away..." once, on the first load
+  useEffect(() => {
+    if (!pet || awayShown.current) return;
+    awayShown.current = true;
+    const last = pet.lastInteractionAt ?? pet.createdAt;
+    const mins = (Date.now() - last) / 60000;
+    if (mins < 30) return;
+    const span = mins < 120 ? `${Math.round(mins)} minutes` : mins < 2880 ? `${Math.round(mins / 60)} hours` : `${Math.round(mins / 1440)} days`;
+    const bits: string[] = [];
+    if (pet.hunger < 50) bits.push(`got hungrier (fullness ${pet.hunger})`);
+    if (pet.energy < 50) bits.push(`got sleepy (energy ${pet.energy})`);
+    if (pet.happiness < 50) bits.push(`felt lonely (happiness ${pet.happiness})`);
+    setAway(`While you were away (${span}), ${pet.petName} ${bits.length ? bits.join(" and ") : "waited patiently and stayed happy"}.`);
+    const t = setTimeout(() => setAway(""), 14000);
+    return () => clearTimeout(t);
+  }, [pet]);
 
   useEffect(() => {
     if (!lastReply) return;
@@ -270,6 +295,13 @@ function Dashboard() {
                   </>
                 ) : null}
     
+          {away && (
+            <p role="status" className="absolute left-1/2 top-3 z-10 max-w-[min(32rem,calc(100%-9rem))] -translate-x-1/2 rounded-2xl border border-amber-300/40 bg-ink/80 px-4 py-2 text-center text-xs text-amber-100 backdrop-blur sm:top-16">
+              {away}
+              <button className="ml-2 underline" onClick={() => setAway("")}>dismiss</button>
+            </p>
+          )}
+
           {/* game-style HUD */}
           <div className="pointer-events-none absolute left-3 top-3 w-[min(19rem,calc(100%-9rem))] space-y-2 sm:w-72">
             <div className="flex items-center gap-2 rounded-2xl border border-neon/30 bg-ink/70 p-2 backdrop-blur">
@@ -312,7 +344,7 @@ function Dashboard() {
                 transition={{ type: "spring", stiffness: 220, damping: 28 }}
                 className="absolute inset-x-0 bottom-0 z-20 max-h-[75%] bg-ink/90 p-3 backdrop-blur-md sm:left-auto sm:right-3 sm:w-[26rem] sm:rounded-t-2xl"
               >
-                <ChatPanel petName={pet.petName} msgs={chat.msgs} busy={chat.busy} error={chat.error} onSend={chat.send} />
+                <ChatPanel petName={pet.petName} msgs={chat.msgs} busy={chat.busy} error={chat.error} onSend={chat.send} onRetry={chat.retry} />
               </motion.div>
             )}
           </AnimatePresence>

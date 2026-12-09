@@ -7,6 +7,7 @@ import { parseCommand, PetCommand } from "./pet-commands";
 export interface ChatMsg {
   role: "user" | "assistant";
   content: string;
+  source?: "ai" | "fallback";
 }
 
 interface Opts {
@@ -21,6 +22,7 @@ export function usePetChat({ onCommand, onReply }: Opts) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const msgsRef = useRef<ChatMsg[]>([]);
+  const lastText = useRef("");
   msgsRef.current = msgs;
   const cb = useRef({ onCommand, onReply });
   cb.current = { onCommand, onReply };
@@ -29,6 +31,7 @@ export function usePetChat({ onCommand, onReply }: Opts) {
     const message = raw.trim();
     if (!message) return;
     setError("");
+    lastText.current = message;
     const history = msgsRef.current;
     setMsgs([...history, { role: "user", content: message }]);
 
@@ -37,11 +40,11 @@ export function usePetChat({ onCommand, onReply }: Opts) {
 
     setBusy(true);
     try {
-      const r = await api<{ reply: string; action: PetCommand | null }>("/api/chat", {
+      const r = await api<{ reply: string; action: PetCommand | null; source: "ai" | "fallback" }>("/api/chat", {
         method: "POST",
         json: { message, history },
       });
-      setMsgs((m) => [...m, { role: "assistant", content: r.reply }]);
+      setMsgs((m) => [...m, { role: "assistant", content: r.reply, source: r.source }]);
       if (!local && r.action) cb.current.onCommand(r.action);
       cb.current.onReply(r.reply);
     } catch (e) {
@@ -51,5 +54,13 @@ export function usePetChat({ onCommand, onReply }: Opts) {
     }
   }, []);
 
-  return { msgs, busy, error, send };
+  // resend the last message after a failure without duplicating it in the transcript
+  const retry = useCallback(() => {
+    const t = lastText.current;
+    if (!t) return;
+    setMsgs((m) => (m[m.length - 1]?.role === "user" && m[m.length - 1].content === t ? m.slice(0, -1) : m));
+    setTimeout(() => void send(t), 0);
+  }, [send]);
+
+  return { msgs, busy, error, send, retry };
 }

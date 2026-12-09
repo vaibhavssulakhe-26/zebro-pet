@@ -170,6 +170,12 @@ export default function Brain(props: BrainProps) {
           shot("jump");
           break;
         case "wave":
+          wake();
+          bb.mode = "idle";
+          bb.errand = null;
+          shot("wave");
+          bb.lookCamUntil = t + 3;
+          break;
         case "pet":
           wake();
           shot("happy");
