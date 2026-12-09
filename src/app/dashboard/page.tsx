@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Customizer from "@/components/Customizer";
 import ChatPanel from "@/components/ChatPanel";
+import PetArt from "@/components/PetArt";
 import ProtectedPage from "@/components/ProtectedPage";
 import type { RobotSignal } from "@/components/Robot";
 import { SceneLoader } from "@/components/SceneShell";
@@ -148,11 +149,14 @@ function Dashboard() {
       <section className="space-y-5">
         <div className="glass relative overflow-hidden">
           <div className="flex items-start justify-between p-4">
-            <div>
+            <div className="flex items-center gap-3">
+              <PetArt species={pet.species} eyeColor={pet.eyeColor} className="h-12 w-12" />
+              <div>
               <h1 className="text-2xl font-bold">{pet.petName}</h1>
               <p className="mono text-xs text-slate-300">
-                Lv {pet.level} · {pet.stageName} form · {pet.personality}
+                {pet.species ? `${pet.species} · ` : ""}Lv {pet.level} · {pet.stageName} form · {pet.personality}
               </p>
+              </div>
             </div>
             <span
               className={`mono rounded-full border px-3 py-1 text-xs ${

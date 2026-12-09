@@ -22,6 +22,7 @@ export async function GET(req: Request) {
         level: view.level,
         stageName: view.stageName,
         personality: view.personality,
+        species: view.species,
         bodyColor: view.bodyColor,
         eyeColor: view.eyeColor,
         accessory: view.accessory,

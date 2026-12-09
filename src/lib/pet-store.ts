@@ -2,7 +2,7 @@ import { Timestamp } from "firebase-admin/firestore";
 import { db } from "./firebase-admin";
 import { HttpError } from "./api-helpers";
 import { ActionType, NAME_MAX, START_STATS, XP_PER_LEVEL } from "./pet-config";
-import { DEFAULT_LOOK, Look, PERSONALITIES, parseLook } from "./customize";
+import { DEFAULT_LOOK, Look, PERSONALITIES, SpeciesId, parseLook, parseSpecies } from "./customize";
 import {
   ageLabel,
   applyDecay,
@@ -18,6 +18,7 @@ export interface PetDoc extends Stats {
   experience: number;
   level: number;
   personality: string;
+  species?: string;
   bodyColor?: string;
   eyeColor?: string;
   accessory?: string;
@@ -49,6 +50,7 @@ export function toView(pet: PetDoc, now: number, activities: ActivityView[] = []
     stageName: stage.name,
     mood: moodFor(pet),
     personality: pet.personality,
+    species: parseSpecies(pet.species) as SpeciesId | null,
     bodyColor: (pet.bodyColor ?? DEFAULT_LOOK.bodyColor) as Look["bodyColor"],
     eyeColor: (pet.eyeColor ?? DEFAULT_LOOK.eyeColor) as Look["eyeColor"],
     accessory: (pet.accessory ?? DEFAULT_LOOK.accessory) as Look["accessory"],
@@ -87,7 +89,9 @@ export async function getDecayedPet(uid: string): Promise<{ pet: PetDoc; now: nu
   });
 }
 
-export async function hatchPet(uid: string, rawName: string, rawLook: unknown, rawPersonality: unknown) {
+export async function hatchPet(uid: string, rawName: string, rawLook: unknown, rawPersonality: unknown, rawSpecies: unknown) {
+  const species = parseSpecies(rawSpecies);
+  if (!species) throw new HttpError(400, "Choose a Panther or a Panda");
   const look = parseLook(rawLook as Partial<Look>);
   if (!look) throw new HttpError(400, "Pick a valid color and accessory");
   const personality = PERSONALITIES.find((p) => p === rawPersonality);
@@ -109,6 +113,7 @@ export async function hatchPet(uid: string, rawName: string, rawLook: unknown, r
       experience: 0,
       level: 1,
       personality,
+      species,
       ...look,
       lastUpdatedAt: now,
       createdAt: now,

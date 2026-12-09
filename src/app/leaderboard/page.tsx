@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
+import PetArt from "@/components/PetArt";
 import PetBadge from "@/components/PetBadge";
 
 interface Row {
@@ -10,6 +11,9 @@ interface Row {
   petName: string;
   happiness: number;
   level: number;
+  species: string | null;
+  owner: string;
+  stageName: string;
   bodyColor: string;
   eyeColor: string;
   accessory: string;
@@ -51,7 +55,7 @@ export default function Leaderboard() {
                 {rows.map((r) => (
                   <tr key={r.rank} className="border-b border-white/5 last:border-0">
                     <td className={`mono px-4 py-3 ${r.rank <= 3 ? "text-neon" : "text-slate-400"}`}>{r.rank}</td>
-                    <td className="px-4 py-3"><div className="flex flex-wrap items-center gap-x-3 gap-y-1"><PetBadge {...r} /><span className="font-medium">{r.petName}</span></div></td>
+                    <td className="px-4 py-3"><div className="flex flex-wrap items-center gap-x-3 gap-y-1"><PetArt species={r.species} eyeColor={r.eyeColor} className="h-9 w-9" fallback={<PetBadge {...r} />} /><div><span className="font-medium">{r.petName}</span><span className="mono block text-[11px] text-slate-400">{r.owner} · {r.stageName}</span></div></div></td>
                     <td className="mono px-4 py-3 text-right">{r.happiness}</td>
                     <td className="mono px-4 py-3 text-right">{r.level}</td>
                   </tr>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import PetArt from "@/components/PetArt";
 import PetBadge from "@/components/PetBadge";
 import ProtectedPage from "@/components/ProtectedPage";
 import { api } from "@/lib/api-client";
@@ -8,7 +9,7 @@ import { api } from "@/lib/api-client";
 interface Profile {
   username: string;
   memberSince: number;
-  pet: { petName: string; level: number; stageName: string; personality: string; bodyColor: string; eyeColor: string; accessory: string } | null;
+  pet: { petName: string; level: number; stageName: string; personality: string; species: string | null; bodyColor: string; eyeColor: string; accessory: string } | null;
   totalActions: number;
   achievements: { id: string; title: string; desc: string; unlocked: boolean }[];
 }
@@ -25,7 +26,7 @@ function ProfileView() {
   if (!p) return <p className="mono py-16 text-center text-sm text-slate-400">Loading profile...</p>;
 
   const stats = [
-    ["Pet", p.pet?.petName ?? "Not hatched"],
+    ["Pet", p.pet ? `${p.pet.petName}${p.pet.species ? ` the ${p.pet.species}` : ""}` : "Not hatched"],
     ["Level", p.pet ? `${p.pet.level} (${p.pet.stageName})` : "-"],
     ["Personality", p.pet?.personality ?? "-"],
     ["Care actions", String(p.totalActions)],
@@ -38,8 +39,8 @@ function ProfileView() {
         <p className="mono text-xs text-neon">PROFILE</p>
         <h1 className="text-3xl font-bold">{p.username}</h1>
         {p.pet && (
-          <div className="mt-3">
-            <PetBadge {...p.pet} />
+          <div className="mt-3 flex items-center gap-4">
+            <PetArt species={p.pet.species} eyeColor={p.pet.eyeColor} className="h-28 w-28" fallback={<PetBadge {...p.pet} />} />
           </div>
         )}
         <dl className="mt-5 grid grid-cols-2 gap-4">

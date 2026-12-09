@@ -27,6 +27,7 @@ export async function POST(req: Request) {
       {
         petName: view.petName,
         personality: view.personality,
+        species: view.species,
         mood: view.mood,
         level: view.level,
         stats: { hunger: view.hunger, energy: view.energy, happiness: view.happiness },

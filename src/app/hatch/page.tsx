@@ -6,10 +6,12 @@ import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import ProtectedPage from "@/components/ProtectedPage";
 import Customizer from "@/components/Customizer";
+import PetArt from "@/components/PetArt";
 import { SceneLoader } from "@/components/SceneShell";
 import type { HatchPhase } from "@/components/HatchScene";
 import { api } from "@/lib/api-client";
-import { DEFAULT_LOOK, Look } from "@/lib/customize";
+import { DEFAULT_LOOK, Look, SPECIES, SpeciesId } from "@/lib/customize";
+import { useSpriteOk } from "@/lib/use-sprite";
 import { NAME_MAX } from "@/lib/pet-config";
 import type { Pet } from "@/lib/types";
 
@@ -27,6 +29,9 @@ function HatchFlow() {
   const [name, setName] = useState("");
   const [look, setLook] = useState<Look>(DEFAULT_LOOK);
   const [personality, setPersonality] = useState("curious");
+  const [species, setSpecies] = useState<SpeciesId>("panther");
+  const [revealed, setRevealed] = useState(false);
+  const spriteOk = useSpriteOk(species) === true;
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -38,8 +43,12 @@ function HatchFlow() {
 
   useEffect(() => {
     if (phase !== "hatching") return;
+    const reveal = setTimeout(() => setRevealed(true), 2400);
     const t = setTimeout(() => setPhase("done"), REVEAL_DELAY);
-    return () => clearTimeout(t);
+    return () => {
+      clearTimeout(reveal);
+      clearTimeout(t);
+    };
   }, [phase]);
 
   async function save(e: FormEvent) {
@@ -49,7 +58,7 @@ function HatchFlow() {
     if (petName.length < 2) return setError("Give your robot a name (2+ characters)");
     setSaving(true);
     try {
-      await api("/api/pet/hatch", { method: "POST", json: { petName, look, personality } });
+      await api("/api/pet/hatch", { method: "POST", json: { petName, look, personality, species } });
       router.replace("/dashboard");
     } catch (err) {
       setError((err as Error).message);
@@ -69,15 +78,50 @@ function HatchFlow() {
       </p>
 
       <div className="glass relative mx-auto mt-6 h-[360px] sm:h-[440px]">
-        <HatchScene phase={phase} look={look} />
+        <HatchScene phase={phase} look={look} showRobot={!spriteOk} />
+        <AnimatePresence>
+          {revealed && spriteOk && (
+            <motion.div
+              initial={{ opacity: 0, scale: 0.3, y: 40 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              transition={{ type: "spring", stiffness: 120, damping: 14 }}
+              className="pointer-events-none absolute inset-0 grid place-items-center p-6"
+            >
+              <PetArt species={species} eyeColor={look.eyeColor} alt={`Your new ${species}`} className="max-h-full max-w-full" />
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
       <div className="mt-6 min-h-[120px] pb-10">
         <AnimatePresence mode="wait">
           {phase === "idle" && (
-            <motion.button key="hatch" exit={{ opacity: 0 }} className="btn btn-primary !px-10 text-lg" onClick={() => setPhase("hatching")}>
-              HATCH
-            </motion.button>
+            <motion.div key="hatch" exit={{ opacity: 0 }} className="space-y-5">
+              <fieldset>
+                <legend className="mb-3 text-sm font-medium">Who is inside?</legend>
+                <div className="mx-auto grid max-w-md grid-cols-2 gap-3" role="radiogroup" aria-label="Species">
+                  {SPECIES.map((sp) => (
+                    <button
+                      key={sp.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={species === sp.id}
+                      onClick={() => setSpecies(sp.id)}
+                      className={`glass flex flex-col items-center gap-1 p-3 transition ${species === sp.id ? "!border-neon shadow-[0_0_24px_-4px_#22d3ee]" : "opacity-80"}`}
+                    >
+                      <div className="grid h-24 w-full place-items-center">
+                        <PetArt species={sp.id} className="max-h-24" fallback={<span className="mono text-xs text-slate-400">art coming soon</span>} />
+                      </div>
+                      <span className="font-semibold">{sp.label}</span>
+                      <span className="text-xs text-slate-400">{sp.blurb}</span>
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+              <button className="btn btn-primary !px-10 text-lg" onClick={() => setPhase("hatching")}>
+                HATCH
+              </button>
+            </motion.div>
           )}
           {phase === "done" && (
             <motion.form

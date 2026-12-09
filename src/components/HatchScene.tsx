@@ -30,7 +30,7 @@ const CRACKS = [
   { at: 0.85, pos: [-0.05, 0.6, 0.45], rot: -0.3, len: 0.3 },
 ] as const;
 
-function Egg({ phase, calm, look }: { phase: HatchPhase; calm: boolean; look?: Look }) {
+function Egg({ phase, calm, look, showRobot }: { phase: HatchPhase; calm: boolean; look?: Look; showRobot: boolean }) {
   const group = useRef<THREE.Group>(null);
   const top = useRef<THREE.Group>(null);
   const bottom = useRef<THREE.Group>(null);
@@ -141,7 +141,7 @@ function Egg({ phase, calm, look }: { phase: HatchPhase; calm: boolean; look?: L
         ))}
       </group>
       <pointLight ref={flash} position={[0, 0.2, 1.5]} color="#a5f3fc" intensity={0} distance={8} />
-      <group ref={robotWrap} position={[0, 0.5, 0]} scale={0.0001}>
+      <group ref={robotWrap} position={[0, 0.5, 0]} scale={0.0001} visible={showRobot}>
         <Robot mood="happy" stage={1} calm={calm} look={look} />
       </group>
     </>
@@ -159,12 +159,12 @@ function EggFallback({ phase }: { phase: HatchPhase }) {
   );
 }
 
-export default function HatchScene({ phase, look }: { phase: HatchPhase; look?: Look }) {
+export default function HatchScene({ phase, look, showRobot = true }: { phase: HatchPhase; look?: Look; showRobot?: boolean }) {
   const calm = !!useReducedMotion();
   return (
     <div className="relative h-full w-full bg-[radial-gradient(ellipse_at_50%_70%,#0d1330_0%,#04060f_75%)]">
       <SceneShell cameraZ={7.6} fallback={<EggFallback phase={phase} />}>
-        <Egg phase={phase} calm={calm} look={look} />
+        <Egg phase={phase} calm={calm} look={look} showRobot={showRobot} />
       </SceneShell>
     </div>
   );

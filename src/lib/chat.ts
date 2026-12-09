@@ -39,6 +39,7 @@ export function fallbackReply(mood: Mood) {
 interface ChatContext {
   petName: string;
   personality: string;
+  species?: string | null;
   mood: Mood;
   level: number;
   stats: { hunger: number; energy: number; happiness: number };
@@ -56,7 +57,7 @@ const PERSONALITY_NOTES: Record<string, string> = {
 function systemPrompt(c: ChatContext) {
   const recent = c.recent.length ? c.recent.join(", ") : "nothing yet";
   return [
-    `You are ${c.petName}, a small pet robot living in your owner's dashboard. Your personality is ${c.personality}. ${PERSONALITY_NOTES[c.personality] ?? ""}`,
+    `You are ${c.petName}, a small robot ${c.species ?? "pet"} living in your owner's world. Your personality is ${c.personality}. ${PERSONALITY_NOTES[c.personality] ?? ""}`,
     `Right now you feel ${c.mood}. Fullness ${c.stats.hunger}/100, energy ${c.stats.energy}/100, happiness ${c.stats.happiness}/100. You are level ${c.level}.`,
     `Your owner's latest care actions (newest first): ${recent}.`,
     "Stay in character and let your mood show: hungry pets hint at food, tired pets are sleepy and slow, lonely pets want attention, happy pets are bubbly.",
