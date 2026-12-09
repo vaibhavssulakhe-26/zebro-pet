@@ -17,7 +17,7 @@ How TomoGPTchi answers it:
 ## How to use
 
 1. Open the site and **Sign up** (or use the demo login below).
-2. Press **HATCH**, watch the egg crack, name your robot.
+2. Press **HATCH**, watch the egg crack, then pick a body color, eye glow, accessory and personality and name your robot. Use **Customize** on the dashboard to change the look later.
 3. On the dashboard use **Feed**, **Charge** and **Play**. Keep the three bars up and earn XP. Levels 1-4, 5-9 and 10+ unlock new robot forms.
 4. Talk to your pet in the chat box. Its mood changes how it answers.
 5. Check the **Leaderboard** and your **Profile** (achievements).
@@ -72,7 +72,8 @@ npm run dev                  # http://localhost:3000
 ```
 users/{uid}                 email, username, createdAt
 pets/{uid}                  petName, hunger, energy, happiness, experience, level,
-                            personality, lastUpdatedAt, createdAt
+                            personality, bodyColor, eyeColor, accessory,
+                            lastUpdatedAt, createdAt
 pets/{uid}/activities/{id}  actionType, createdAt
 ```
 
@@ -98,6 +99,7 @@ Gameplay numbers live in `src/lib/pet-config.ts`: decay per hour, action effects
 | `GET /api/pet` | token | pet with decay applied (persisted) |
 | `POST /api/pet/hatch` | token | create the pet, one per user |
 | `POST /api/pet/action` | token | `feed`, `charge` or `play` |
+| `PATCH /api/pet/customize` | token | change body color, eye glow, accessory (validated against allowed lists) |
 | `POST /api/chat` | token | AI reply in the pet's mood |
 | `GET /api/profile` | token | username, totals, achievements |
 | `GET /api/leaderboard` | public | rank, pet name, happiness, level only |
