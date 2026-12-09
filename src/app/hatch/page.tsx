@@ -5,9 +5,11 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import ProtectedPage from "@/components/ProtectedPage";
+import Customizer from "@/components/Customizer";
 import { SceneLoader } from "@/components/SceneShell";
 import type { HatchPhase } from "@/components/HatchScene";
 import { api } from "@/lib/api-client";
+import { DEFAULT_LOOK, Look } from "@/lib/customize";
 import { NAME_MAX } from "@/lib/pet-config";
 import type { Pet } from "@/lib/types";
 
@@ -23,6 +25,8 @@ function HatchFlow() {
   const router = useRouter();
   const [phase, setPhase] = useState<HatchPhase>("idle");
   const [name, setName] = useState("");
+  const [look, setLook] = useState<Look>(DEFAULT_LOOK);
+  const [personality, setPersonality] = useState("curious");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -45,7 +49,7 @@ function HatchFlow() {
     if (petName.length < 2) return setError("Give your robot a name (2+ characters)");
     setSaving(true);
     try {
-      await api("/api/pet/hatch", { method: "POST", json: { petName } });
+      await api("/api/pet/hatch", { method: "POST", json: { petName, look, personality } });
       router.replace("/dashboard");
     } catch (err) {
       setError((err as Error).message);
@@ -61,14 +65,14 @@ function HatchFlow() {
       <p className="mt-2 text-slate-300">
         {phase === "idle" && "This egg has been glowing all night. Ready to meet what's inside?"}
         {phase === "hatching" && "Hold on tight..."}
-        {phase === "done" && "Say hello, then pick a name."}
+        {phase === "done" && "Make it yours, then pick a name."}
       </p>
 
       <div className="glass relative mx-auto mt-6 h-[360px] sm:h-[440px]">
-        <HatchScene phase={phase} />
+        <HatchScene phase={phase} look={look} />
       </div>
 
-      <div className="mt-6 min-h-[120px]">
+      <div className="mt-6 min-h-[120px] pb-10">
         <AnimatePresence mode="wait">
           {phase === "idle" && (
             <motion.button key="hatch" exit={{ opacity: 0 }} className="btn btn-primary !px-10 text-lg" onClick={() => setPhase("hatching")}>
@@ -81,8 +85,9 @@ function HatchFlow() {
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               onSubmit={save}
-              className="mx-auto flex max-w-sm flex-col gap-3 text-left"
+              className="glass mx-auto flex max-w-md flex-col gap-4 p-5 text-left"
             >
+              <Customizer look={look} onLook={setLook} personality={personality} onPersonality={setPersonality} />
               <label className="text-sm">
                 Name your robot
                 <input

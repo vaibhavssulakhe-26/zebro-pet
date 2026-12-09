@@ -4,12 +4,14 @@ import { AnimatePresence, motion } from "framer-motion";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import Customizer from "@/components/Customizer";
 import ChatPanel from "@/components/ChatPanel";
 import ProtectedPage from "@/components/ProtectedPage";
 import type { RobotSignal } from "@/components/Robot";
 import { SceneLoader } from "@/components/SceneShell";
 import SenseControls from "@/components/SenseControls";
 import StatBar from "@/components/StatBar";
+import type { Look } from "@/lib/customize";
 import { api } from "@/lib/api-client";
 import type { ActionResponse, Pet } from "@/lib/types";
 
@@ -47,6 +49,8 @@ function Dashboard() {
   const [toast, setToast] = useState<{ text: string; ok: boolean } | null>(null);
   const [signal, setSignal] = useState<RobotSignal | null>(null);
   const [loadError, setLoadError] = useState("");
+  const [draft, setDraft] = useState<Look | null>(null);
+  const [saving, setSaving] = useState(false);
   const signalId = useRef(0);
 
   const fire = useCallback((type: RobotSignal["type"]) => {
@@ -104,6 +108,21 @@ function Dashboard() {
     [busy, fire],
   );
 
+  const saveLook = useCallback(async () => {
+    if (!draft) return;
+    setSaving(true);
+    try {
+      const r = await api<{ pet: Pet }>("/api/pet/customize", { method: "PATCH", json: { look: draft } });
+      setPet(r.pet);
+      setDraft(null);
+      setToast({ text: "Looking sharp!", ok: true });
+    } catch (e) {
+      setToast({ text: (e as Error).message, ok: false });
+    } finally {
+      setSaving(false);
+    }
+  }, [draft]);
+
   const onVoice = useCallback(() => {
     fire("wake");
     setToast({ text: "I heard you!", ok: true });
@@ -146,7 +165,7 @@ function Dashboard() {
             </span>
           </div>
           <div className="relative h-[330px] sm:h-[420px]">
-            <PetScene mood={pet.mood} stage={pet.stage} signal={signal} />
+            <PetScene mood={pet.mood} stage={pet.stage} signal={signal} look={draft ?? pet} />
           </div>
           <AnimatePresence>
             {toast && (
@@ -173,6 +192,26 @@ function Dashboard() {
               <span className="mono text-[10px] font-normal opacity-70">{a.hint}</span>
             </button>
           ))}
+        </div>
+
+        <div className="glass p-4">
+          {draft ? (
+            <div className="space-y-4">
+              <h2 className="text-sm font-semibold">Customize {pet.petName}</h2>
+              <Customizer look={draft} onLook={setDraft} />
+              <div className="flex gap-2">
+                <button className="btn btn-primary" onClick={saveLook} disabled={saving}>{saving ? "Saving..." : "Save look"}</button>
+                <button className="btn btn-ghost" onClick={() => setDraft(null)} disabled={saving}>Cancel</button>
+              </div>
+            </div>
+          ) : (
+            <button
+              className="btn btn-ghost w-full"
+              onClick={() => setDraft({ bodyColor: pet.bodyColor, eyeColor: pet.eyeColor, accessory: pet.accessory })}
+            >
+              Customize
+            </button>
+          )}
         </div>
 
         <SenseControls onShake={() => act("play")} onVoice={onVoice} />

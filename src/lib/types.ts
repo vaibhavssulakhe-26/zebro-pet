@@ -1,3 +1,5 @@
+import type { AccessoryId, BodyColorId, EyeColorId } from "./customize";
+
 export type Mood = "hungry" | "tired" | "lonely" | "neutral" | "happy" | "ecstatic";
 
 export interface Activity {
@@ -19,9 +21,9 @@ export interface Pet {
   stageName: string;
   mood: Mood;
   personality: string;
-  bodyColor: string;
-  eyeColor: string;
-  accessory: string;
+  bodyColor: BodyColorId;
+  eyeColor: EyeColorId;
+  accessory: AccessoryId;
   age: string;
   createdAt: number;
   lastInteractionAt: number | null;
