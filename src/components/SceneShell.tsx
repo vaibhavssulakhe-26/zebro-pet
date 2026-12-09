@@ -48,9 +48,11 @@ interface Props {
   touchAction?: string;
   cameraPos?: [number, number, number];
   fov?: number;
+  shadows?: boolean;
+  bloom?: boolean;
 }
 
-export default function SceneShell({ children, fallback, cameraZ = 7.4, night = true, bloomThreshold = 0.55, touchAction = "pan-y", cameraPos, fov = 35 }: Props) {
+export default function SceneShell({ children, fallback, cameraZ = 7.4, night = true, bloomThreshold = 0.55, touchAction = "pan-y", cameraPos, fov = 35, shadows = false, bloom = true }: Props) {
   const [support, setSupport] = useState<boolean | null>(null);
   const [ready, setReady] = useState(false);
   const [lost, setLost] = useState(false);
@@ -65,6 +67,7 @@ export default function SceneShell({ children, fallback, cameraZ = 7.4, night = 
       {!ready && <SceneLoader />}
       <Canvas
         dpr={[1, 1.5]}
+        shadows={shadows}
         gl={{ antialias: false, alpha: true, powerPreference: "high-performance" }}
         camera={{ position: cameraPos ?? [0, -0.3, cameraZ], fov }}
         onCreated={({ gl }) => {
@@ -84,9 +87,11 @@ export default function SceneShell({ children, fallback, cameraZ = 7.4, night = 
           </>
         )}
         {children}
-        <EffectComposer multisampling={0}>
-          <Bloom intensity={0.85} luminanceThreshold={bloomThreshold} luminanceSmoothing={0.2} mipmapBlur />
-        </EffectComposer>
+        {bloom && (
+          <EffectComposer multisampling={0}>
+            <Bloom intensity={0.85} luminanceThreshold={bloomThreshold} luminanceSmoothing={0.2} mipmapBlur />
+          </EffectComposer>
+        )}
       </Canvas>
     </Boundary>
   );

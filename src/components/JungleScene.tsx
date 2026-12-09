@@ -32,7 +32,7 @@ interface Props {
 }
 
 // Plain CSS jungle for devices without WebGL.
-function Fallback2D({ species, look, mood, stage, daylight }: Pick<Props, "species" | "look" | "mood" | "stage" | "daylight">) {
+export function Fallback2D({ species, look, mood, stage, daylight }: Pick<Props, "species" | "look" | "mood" | "stage" | "daylight">) {
   const day = daylight > 0.5;
   return (
     <div

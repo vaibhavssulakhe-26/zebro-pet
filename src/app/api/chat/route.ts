@@ -23,7 +23,7 @@ export async function POST(req: Request) {
       .slice(-6)
       .map((t: ChatTurn) => ({ role: t.role, content: t.content.slice(0, MAX_LEN) }));
 
-    const { reply, source } = await petReply(
+    const { reply, source, action } = await petReply(
       {
         petName: view.petName,
         personality: view.personality,
@@ -35,7 +35,7 @@ export async function POST(req: Request) {
       },
       [...history, { role: "user", content: message }],
     );
-    return NextResponse.json({ reply, source, mood: view.mood });
+    return NextResponse.json({ reply, source, action, mood: view.mood });
   } catch (e) {
     return handleError(e);
   }
